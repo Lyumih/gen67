@@ -6,18 +6,18 @@
 
 ## Каталог контента (город)
 
-| Каталог | Что это | Аналог в `gen-sp` |
-|---------|---------|-------------------|
-| `cards/` (умения) | Ядро умения + слоты модов | `content/skills` |
-| `items/` | Предметы + слоты модов | `content/items` (equipment) |
-| `modifiers/` | Камни умений/моды (камин`Lm` + теги) | `content/mods` |
-| `passives/` | Пассивные навыки (карточки) | `content/passives` |
-| `classes/` | 8 классов + affinities | `config/baseStats.ts` |
-| `enemies/` | Враги и архетипы | `content/enemyRaces`, `enemySpawn` |
-| `bosses/` | Боссы и их механики | `bossMechanics` |
-| `scenarios/` | Сценарии боя (сетка, враги, спавн) | `SCENARIOS` |
-| `maps/` / `modes/` | Режимы (экспедиция, башня, …) | `modes`, `expedition`, `tower` |
-| `passive_tree/` | Узлы древа пассивок | — (новая система) |
+| Каталог            | Что это                              | Аналог в `gen-sp`                  |
+| ------------------ | ------------------------------------ | ---------------------------------- |
+| `cards/` (умения)  | Ядро умения + слоты модов            | `content/skills`                   |
+| `items/`           | Предметы + слоты модов               | `content/items` (equipment)        |
+| `modifiers/`       | Камни умений/моды (сила `Lm` + теги) | `content/mods`                     |
+| `passives/`        | Пассивные навыки (карточки)          | `content/passives`                 |
+| `classes/`         | 8 классов + affinities               | `config/baseStats.ts`              |
+| `enemies/`         | Враги и архетипы                     | `content/enemyRaces`, `enemySpawn` |
+| `bosses/`          | Боссы и их механики                  | `bossMechanics`                    |
+| `scenarios/`       | Сценарии боя (сетка, враги, спавн)   | `SCENARIOS`                        |
+| `maps/` / `modes/` | Режимы (экспедиция, башня, …)        | `modes`, `expedition`, `tower`     |
+| `passive_tree/`    | Узлы древа пассивок                  | — (новая система)                  |
 
 > В `gen-sp` контент лежал в `src/game/content/**`; каталог демо-контента —
 > `memento-wiki` (`memento-db.json` → `items`, `skills`, `modifiers`).
