@@ -4,13 +4,15 @@ extends RefCounted
 ## Минимум под Срез 1: 2–3 героя, 2–3 врага, 1 босс — «массив, а не одиночка».
 ## Шаблоны — чистые данные; экземпляры юнитов создаются из них (CombatUnit).
 
-## Герои (классы). Поля: id, label, hp, initiative, side.
+## Герои (классы). Поля: id, label, max_hp, initiative, hire_price, side.
+## hire_price — цена найма в таверне (канон gen-sp/content/characterClasses.ts).
 const HEROES: Array[Dictionary] = [
 	{
 		"id": "hero_warrior",
 		"label": "Воин",
 		"max_hp": 20,
 		"initiative": 10,
+		"hire_price": 25,
 		"base_melee_damage": CombatTypes.HERO_BASIC_MELEE_DAMAGE,
 		"base_ranged_damage": CombatTypes.HERO_BASIC_RANGED_DAMAGE,
 		"ranged_max_range": CombatTypes.HERO_BASIC_RANGED_MAX_RANGE,
@@ -20,6 +22,7 @@ const HEROES: Array[Dictionary] = [
 		"label": "Маг",
 		"max_hp": 12,
 		"initiative": 12,
+		"hire_price": 35,
 		"base_melee_damage": CombatTypes.HERO_BASIC_MELEE_DAMAGE,
 		"base_ranged_damage": CombatTypes.HERO_BASIC_RANGED_DAMAGE,
 		"ranged_max_range": CombatTypes.HERO_BASIC_RANGED_MAX_RANGE,
@@ -29,6 +32,27 @@ const HEROES: Array[Dictionary] = [
 		"label": "Лучник",
 		"max_hp": 14,
 		"initiative": 13,
+		"hire_price": 30,
+		"base_melee_damage": CombatTypes.HERO_BASIC_MELEE_DAMAGE,
+		"base_ranged_damage": CombatTypes.HERO_BASIC_RANGED_DAMAGE,
+		"ranged_max_range": CombatTypes.HERO_BASIC_RANGED_MAX_RANGE,
+	},
+	{
+		"id": "hero_healer",
+		"label": "Целитель",
+		"max_hp": 13,
+		"initiative": 11,
+		"hire_price": 32,
+		"base_melee_damage": CombatTypes.HERO_BASIC_MELEE_DAMAGE,
+		"base_ranged_damage": CombatTypes.HERO_BASIC_RANGED_DAMAGE,
+		"ranged_max_range": CombatTypes.HERO_BASIC_RANGED_MAX_RANGE,
+	},
+	{
+		"id": "hero_rogue",
+		"label": "Разбойник",
+		"max_hp": 15,
+		"initiative": 14,
+		"hire_price": 28,
 		"base_melee_damage": CombatTypes.HERO_BASIC_MELEE_DAMAGE,
 		"base_ranged_damage": CombatTypes.HERO_BASIC_RANGED_DAMAGE,
 		"ranged_max_range": CombatTypes.HERO_BASIC_RANGED_MAX_RANGE,

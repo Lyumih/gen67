@@ -275,3 +275,33 @@ UI/продвинутый бой-визуал пока не связан — С�
 на kill, apply_victory, round-trip JSON, миграция версий, файловый save/load).
 Итого 240 проверок (47 + 71 + 46 + 29 + 47). Не сделано (следующие срезы): таверна, отряд,
 экипировка, пассивки, цепочка сценариев, `scenarioIndex`-цикл.
+
+---
+
+## ADR-013 (Срез 6): мета — таверна и отряд
+
+**Канон (сверено с gen-sp).**
+
+- `tavern/generateCandidates.ts`: `TAVERN_REFRESH_COST = 15`, `TAVERN_CANDIDATE_COUNT = 3`,
+  кандидат `{ candidateId, classId, price, previewGear, baseStats, baseStatRating }`,
+  `price = class.hirePrice`, «каждый кандидат — класс и ролл статов» (seededRng — наш `Rng`).
+- `content/characterClasses.ts`: `hirePrice` — warrior 25, mage 35, ranger 30, healer 32, rogue 28.
+- `types.ts`: `CampaignState.squad` — слоты `(string | null)[]`; `tavernCandidates`.
+
+**Решение.**
+
+- `data/units_catalog.gd`: `HEROES` расширен до 5 записей (5 классов) + поле `hire_price`.
+- `campaign/tavern.gd` (`Tavern`): `refresh` (списывает 15 золота, детерминированно генерирует
+  кандидатов), `generate_candidates(rng, count)`, `candidate_for_class`, `hire(campaign, cand)`
+  (списание `price`, добавление `CharacterInstance` в `characters` и в слот отряда).
+- `campaign/squad.gd` (`Squad`): слоты отряда (`capacity`, `slots`), `add/remove/is_full/
+member_ids/to_dict/from_dict`.
+- `campaign/campaign_state.gd`: поля `squad: Squad`, `tavern_candidates: Array[Dictionary]`
+  (сериализация round-trip).
+- Кандидат — `Dictionary` (сериализуемо) с ключами snake_case: `candidate_id`, `class_id`,
+  `label`, `price`, `base_stat_rating`.
+
+**Следствия.** Тесты — `campaign/tests/run_tests6.tscn` (66 пров.: цены найма, генерация
+кандидатов, детерминизм по seed, стоимость refresh, найм, слоты отряда, round-trip сохранения
+мета-полей). Итого 306 проверок (47+71+46+29+47+66). Не сделано: экипировка, пассивки,
+цепочка сценариев, UI хаба.

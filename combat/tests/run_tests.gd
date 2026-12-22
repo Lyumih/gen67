@@ -165,7 +165,7 @@ func _ready() -> void:
 	ctrl.free()
 
 	# --- ContentDB sanity ---
-	_check(ContentDB.all_heroes().size() == 3, "3 heroes in catalog")
+	_check(ContentDB.all_heroes().size() >= 3, ">=3 heroes in catalog")
 	_check(ContentDB.all_enemies().size() == 3, "3 enemies in catalog")
 	_check(ContentDB.all_bosses().size() == 1, "1 boss in catalog")
 	_check(ContentDB.all_scenarios().size() == 1, "1 scenario in catalog")

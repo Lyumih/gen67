@@ -13,6 +13,10 @@ var world_power: int = 0
 var phase: String = "hub"
 ## Персонажи-герои (массив; не одиночка).
 var characters: Array[CharacterInstance] = []
+## Отряд в хабе (слоты id персонажей). См. Squad.
+var squad: Squad = Squad.new()
+## Кандидаты таверны (Dictionary из Tavern.generate_candidates). См. Tavern.
+var tavern_candidates: Array[Dictionary] = []
 
 
 func to_dict() -> Dictionary:
@@ -25,6 +29,8 @@ func to_dict() -> Dictionary:
 		"world_power": world_power,
 		"phase": phase,
 		"characters": chars,
+		"squad": (squad.to_dict() if squad != null else null),
+		"tavern_candidates": tavern_candidates.duplicate(true),
 	}
 
 
@@ -38,4 +44,11 @@ static func from_dict(d: Dictionary) -> CampaignState:
 	for cd in d.get("characters", []):
 		if cd is Dictionary:
 			s.characters.append(CharacterInstance.from_dict(cd))
+	var squad_data = d.get("squad", null)
+	if squad_data is Dictionary:
+		s.squad = Squad.from_dict(squad_data)
+	s.tavern_candidates = []
+	for tc in d.get("tavern_candidates", []):
+		if tc is Dictionary:
+			s.tavern_candidates.append(tc.duplicate(true))
 	return s
