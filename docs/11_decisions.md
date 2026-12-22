@@ -533,3 +533,35 @@ scenario_ids/advance_to_next, start_expedition_battle/finish_expedition_battle,
 Сцены хаба и боя headless без ошибок. Не сделано: переход сцены боя → сцена исхода →
 следующий бой (сейчас связка за API контроллера), крит-урон по critChance, defence-фактор
 игнора брони босса, расширенный баланс-тюнинг.
+
+---
+
+## ADR-020 (Срез 13): крит-урон, defence-фактор, связка исход→следующий бой, базовые статы
+
+**Канон (сверено с gen-sp).**
+- `passives/passiveCombatStats.ts`: `rollPassiveCritDamage` — chance = min(100, critChance)/100,
+  крит = `round(damage * 1.5)`; `mitigatePassiveDefense`, `applyPassiveAttackBonus`.
+- `passives/enemyPassiveCombat.ts`: `defenseMitigationFactor` — враг с пассивкой
+  `boss_ignore_armor` игнорирует 50% защиты (`1 - 0.5`), иначе 1.
+- `config/baseStats.ts`: `STARTER_HERO_BASE_STATS` (health 20, defense 2, attack 3, critChance 3),
+  `CLASS_STAT_AFFINITY`, `BASE_STAT_BOUNDS`.
+
+**Решение.**
+- `combat/combat_controller.gd`: `_roll_crit_multiplier(attacker)` (critChance из base_stats,
+  ×1.5, событие `proc_triggered(..., "crit", ...)`); `_defense_mitigation_factor(attacker, target)`
+  (враг с экипированной `boss_ignore_armor` → 0.5); в `_apply_attack` —
+  `raw = damage + bonus_attack + on_strike`, крит, потом `max(1, raw - round(defense*factor) - on_damaged)`.
+- `data/units_catalog.gd`: героям добавлены `defense`/`attack`/`crit_chance` (Воину — канон
+  STARTER 2/3/3; остальным — осмысленные значения: маг 0/2/8, лучник 1/3/5, целитель 2/1/3,
+  разбойник 1/3/12); `make_unit` кладёт `base_stats`.
+- `campaign/character_battle_stats.gd`: сохраняет critChance шаблона при `apply_to_unit`.
+- `combat/combat_scene.gd`: связка исход→следующий бой — `_show_outcome_buttons(victory)`
+  («Следующий бой цепочки» → `finish_expedition_battle` + награда при завершении,
+  «Заново/Повторить бой», «В хаб»); `@export` `start_expedition_on_ready`/`expedition_chain_id`/
+  `campaign_seed` + `_boot_battle()` для старта боя по цепочке из сцены.
+
+**Следствия.** Тесты — `campaign/tests/run_tests13.tscn` (70 пров.: base_stats героев,
+ролл крита (0→1.0, 100→1.5, 50→оба), крит-урон в атаке (5*1.5=8 + событие), defence-фактор
+(1.0/0.5/не экипирован), применение (def 4 → 1; ignore 50% → 3), связка боёв цепочки
+(advance→следующий бой→завершение→награда 80), старт боя по цепочке из сцены). Итого
+780 проверок (47+71+46+29+47+66+68+64+69+24+140+39+70). Сцены хаба и боя headless без ошибок.

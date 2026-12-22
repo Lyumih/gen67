@@ -16,6 +16,10 @@ const HEROES: Array[Dictionary] = [
 		"base_melee_damage": CombatTypes.HERO_BASIC_MELEE_DAMAGE,
 		"base_ranged_damage": CombatTypes.HERO_BASIC_RANGED_DAMAGE,
 		"ranged_max_range": CombatTypes.HERO_BASIC_RANGED_MAX_RANGE,
+		# Срез 13 (канон STARTER_HERO_BASE_STATS): defense/attack/critChance для крита/брони.
+		"defense": 2,
+		"attack": 3,
+		"crit_chance": 3,
 	},
 	{
 		"id": "hero_mage",
@@ -26,6 +30,9 @@ const HEROES: Array[Dictionary] = [
 		"base_melee_damage": CombatTypes.HERO_BASIC_MELEE_DAMAGE,
 		"base_ranged_damage": CombatTypes.HERO_BASIC_RANGED_DAMAGE,
 		"ranged_max_range": CombatTypes.HERO_BASIC_RANGED_MAX_RANGE,
+		"defense": 0,
+		"attack": 2,
+		"crit_chance": 8,
 	},
 	{
 		"id": "hero_ranger",
@@ -36,6 +43,9 @@ const HEROES: Array[Dictionary] = [
 		"base_melee_damage": CombatTypes.HERO_BASIC_MELEE_DAMAGE,
 		"base_ranged_damage": CombatTypes.HERO_BASIC_RANGED_DAMAGE,
 		"ranged_max_range": CombatTypes.HERO_BASIC_RANGED_MAX_RANGE,
+		"defense": 1,
+		"attack": 3,
+		"crit_chance": 5,
 	},
 	{
 		"id": "hero_healer",
@@ -46,6 +56,9 @@ const HEROES: Array[Dictionary] = [
 		"base_melee_damage": CombatTypes.HERO_BASIC_MELEE_DAMAGE,
 		"base_ranged_damage": CombatTypes.HERO_BASIC_RANGED_DAMAGE,
 		"ranged_max_range": CombatTypes.HERO_BASIC_RANGED_MAX_RANGE,
+		"defense": 2,
+		"attack": 1,
+		"crit_chance": 3,
 	},
 	{
 		"id": "hero_rogue",
@@ -56,6 +69,9 @@ const HEROES: Array[Dictionary] = [
 		"base_melee_damage": CombatTypes.HERO_BASIC_MELEE_DAMAGE,
 		"base_ranged_damage": CombatTypes.HERO_BASIC_RANGED_DAMAGE,
 		"ranged_max_range": CombatTypes.HERO_BASIC_RANGED_MAX_RANGE,
+		"defense": 1,
+		"attack": 3,
+		"crit_chance": 12,
 	},
 ]
 
@@ -135,4 +151,13 @@ static func make_unit(template: Dictionary, side: int, x: int, y: int, unit_leve
 	u.display_name = String(template.get("label", ""))
 	u.archetype_id = String(template.get("id", ""))
 	u.race_id = String(template.get("race_id", ""))
+	# Срез 13: базовые статы юнита (для крита/защиты и %-пассивок).
+	if template.has("defense") or template.has("attack") or template.has("crit_chance"):
+		u.base_stats = {
+			"defense": int(template.get("defense", 0)),
+			"attack": int(template.get("attack", 0)),
+			"critChance": int(template.get("crit_chance", 0)),
+			"health": int(template.get("max_hp", u.max_hp)),
+			"initiative": int(template.get("initiative", u.initiative_base)),
+		}
 	return u

@@ -172,7 +172,15 @@ func _tick_ranged_cooldown(actor_id: String) -> void:
 
 func _apply_attack(attacker: CombatUnit, target: CombatUnit, damage: int) -> int:
 	# Срез 8: бонусы экипировки/пассивок — атака и защита (мин. 1 урон).
-	var dmg := maxi(1, damage + attacker.bonus_attack + _trigger_bonus(attacker, "on_strike") - target.bonus_defense - _trigger_bonus(target, "on_damaged"))
+	var raw := damage + attacker.bonus_attack + _trigger_bonus(attacker, "on_strike")
+	# Срез 13: крит-урон по critChance (канон rollPassiveCritDamage: ×1.5).
+	var crit := _roll_crit_multiplier(attacker)
+	if crit > 1.0:
+		raw = int(round(float(raw) * crit))
+		Events.proc_triggered.emit(attacker.id, "crit", "крит x%.1f" % crit)
+	# Срез 13: defence-фактор (канон defenseMitigationFactor: босс игнорирует 50% брони).
+	var def_factor := _defense_mitigation_factor(attacker, target)
+	var dmg := maxi(1, raw - int(round(float(target.bonus_defense) * def_factor)) - _trigger_bonus(target, "on_damaged"))
 	var was_alive := target.is_alive()
 	CombatRules.with_damage(target, dmg)
 	Events.unit_attacked.emit(attacker.id, target.id, dmg)
@@ -183,6 +191,31 @@ func _apply_attack(attacker: CombatUnit, target: CombatUnit, damage: int) -> int
 	if state.phase != CombatTypes.BattlePhase.ONGOING:
 		Events.battle_finished.emit(state.phase)
 	return dmg
+
+
+## Срез 13: множитель крита (1.0 или 1.5). Канон: chance = min(100, critChance)/100.
+## critChance юнита берётся из base_stats (если задан), иначе 0.
+func _roll_crit_multiplier(attacker: CombatUnit) -> float:
+	if attacker == null:
+		return 1.0
+	var crit_stat := float(attacker.base_stats.get("critChance", 0))
+	if crit_stat <= 0.0:
+		return 1.0
+	var chance: float = min(100.0, crit_stat) / 100.0
+	if rng.next_float() <= chance:
+		return 1.5
+	return 1.0
+
+
+## Срез 13: defence-фактор цели (канон defenseMitigationFactor).
+## Враг с пассивкой boss_ignore_armor игнорирует 50% защиты цели.
+func _defense_mitigation_factor(attacker: CombatUnit, _target: CombatUnit) -> float:
+	if attacker == null or attacker.side != CombatTypes.Side.ENEMY:
+		return 1.0
+	for p in attacker.passives:
+		if p.template_id == "boss_ignore_armor" and attacker.passive_equip.has(p.id):
+			return 0.5
+	return 1.0
 
 
 ## Срез 11: разовый бонус к удару от триггерных пассивок (on_strike / on_damaged).

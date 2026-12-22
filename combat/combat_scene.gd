@@ -12,7 +12,15 @@ const COL_REACH := Color(0.2, 0.8, 0.2, 0.35)
 const COL_ATTACK := Color(0.9, 0.9, 0.1, 0.5)
 const COL_SELECT := Color(1, 1, 1, 0.9)
 
+@export var expedition_chain_id: String = ""
+@export var campaign_seed: int = 0
+@export var start_expedition_on_ready: bool = false
+
 @onready var controller: CombatController = $CombatController
+
+## Срез 13: активная экспедиция и кампания для связки «бой → исход → следующий бой».
+var _active_expedition: Expedition = null
+var _active_campaign: CampaignState = null
 
 var _state: CombatState
 var _selected_unit_id: String = ""
@@ -41,7 +49,19 @@ func _ready() -> void:
 	Events.mod_leveled_up.connect(_on_mod_leveled_up)
 	Events.proc_triggered.connect(_on_proc_triggered)
 	_build_ui()
-	controller.start_scenario("scenario_first_blood")
+	_boot_battle()
+
+
+## Срез 13: если задана цепочка — стартует экспедицию, иначе обычный сценарий.
+func _boot_battle() -> void:
+	if start_expedition_on_ready and expedition_chain_id != "":
+		var chain := ExpeditionChains.get_chain(expedition_chain_id)
+		if not chain.is_empty():
+			_active_expedition = ExpeditionChains.create_expedition(chain, campaign_seed)
+			_active_campaign = CampaignState.new()
+			if controller.start_expedition_battle(_active_expedition, _active_campaign):
+				return
+	_start_default_battle()
 
 
 # --- UI построение ---
@@ -121,8 +141,54 @@ func _on_battle_finished(phase: int) -> void:
 	if phase == CombatTypes.BattlePhase.VICTORY:
 		_status_label.text = "ПОБЕДА!"
 		_show_victory_reward()
+		_show_outcome_buttons(true)
 	elif phase == CombatTypes.BattlePhase.DEFEAT:
 		_status_label.text = "ПОРАЖЕНИЕ"
+		_show_outcome_buttons(false)
+
+
+## Срез 13: кнопки исхода боя — «следующий бой» (экспедиция) / «заново» (рестарт сценария).
+## Связка: бой → исход → следующий бой цепочки экспедиции (если активна).
+func _show_outcome_buttons(victory: bool) -> void:
+	var box := HBoxContainer.new()
+	box.position = Vector2(CELL * 8 + 20, 240)
+	_hud.add_child(box)
+	if victory and _active_expedition != null:
+		var next_btn := Button.new()
+		next_btn.text = "Следующий бой цепочки"
+		next_btn.pressed.connect(func() -> void:
+			var done := controller.finish_expedition_battle(_active_expedition)
+			if done:
+				var got := ExpeditionResults.apply_completion_reward(_active_campaign)
+				_status_label.text = "ЭКСПЕДИЦИЯ ЗАВЕРШЕНА! +%dз" % got
+				_log_label.text = "Все бои цепочки пройдены."
+			else:
+				_log_label.text = "Бой %d/%d пройден." % [
+					_active_expedition.battle_index, _active_expedition.battle_count
+				]
+				controller.start_expedition_battle(_active_expedition, _active_campaign)
+			box.queue_free()
+		)
+		box.add_child(next_btn)
+	var retry_btn := Button.new()
+	retry_btn.text = ("Заново (новый бой)" if victory else "Повторить бой")
+	retry_btn.pressed.connect(func() -> void:
+		_start_default_battle()
+		box.queue_free()
+	)
+	box.add_child(retry_btn)
+	var hub_btn := Button.new()
+	hub_btn.text = "В хаб"
+	hub_btn.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://campaign/hub_scene.tscn")
+	)
+	box.add_child(hub_btn)
+
+
+## Срез 13: старт боя по умолчанию (сценарий) — для рестарта/теста.
+func _start_default_battle() -> void:
+	_active_expedition = null
+	controller.start_scenario("scenario_first_blood")
 
 
 ## Срез 5: экран награды за победу (золото + worldPower) и кнопка сохранения.
