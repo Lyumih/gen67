@@ -6,10 +6,10 @@ extends RefCounted
 
 ## Смещения только по 4 ортогональным направлениям (N/E/S/W).
 const ORTHO_DELTAS: Array[Vector2i] = [
-	Vector2i(0, -1),  # N
-	Vector2i(1, 0),   # E
-	Vector2i(0, 1),   # S
-	Vector2i(-1, 0),  # W
+	Vector2i(0, -1), # N
+	Vector2i(1, 0), # E
+	Vector2i(0, 1), # S
+	Vector2i(-1, 0), # W
 ]
 
 
@@ -69,3 +69,33 @@ static func has_line_of_sight(ax: int, ay: int, bx: int, by: int, walls: Diction
 		if walls.has(cell_key(p.x, p.y)):
 			return false
 	return true
+
+
+## BFS-достижимые клетки за max_steps ортогональных шагов (свободные, без стен/юнитов).
+## Возвращает Dictionary {cell_key: true}. Чистая функция.
+static func reachable_cells(
+	start_x: int, start_y: int, max_steps: int,
+	width: int, height: int, walls: Dictionary, occupied: Dictionary
+) -> Dictionary:
+	var dist := {cell_key(start_x, start_y): 0}
+	var frontier: Array = [[start_x, start_y]]
+	var reachable := {}
+	while not frontier.is_empty():
+		var cur = frontier.pop_front()
+		var cx := int(cur[0])
+		var cy := int(cur[1])
+		var cd := int(dist[cell_key(cx, cy)])
+		if cd >= max_steps:
+			continue
+		for d in ORTHO_DELTAS:
+			var nx: int = cx + d.x
+			var ny: int = cy + d.y
+			if not in_bounds(nx, ny, width, height):
+				continue
+			var k := cell_key(nx, ny)
+			if dist.has(k) or walls.has(k) or occupied.has(k):
+				continue
+			dist[k] = cd + 1
+			reachable[k] = true
+			frontier.append([nx, ny])
+	return reachable

@@ -20,6 +20,7 @@ signal player_damaged(amount: int, remaining_health: int)
 signal battle_started(state: CombatState)
 signal turn_advanced(actor_id: String, round_number: int)
 signal unit_attacked(attacker_id: String, target_id: String, damage: int)
+signal unit_moved(unit_id: String, x: int, y: int)
 signal unit_died(unit_id: String)
 signal battle_finished(phase: int)
 

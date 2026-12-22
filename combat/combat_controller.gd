@@ -168,6 +168,74 @@ func choose_mod(card: CardInstance, slot_index: int, mod_id: String) -> bool:
 	return ModSlots.apply_mod_choice(card.mod_slots[slot_index], mod_id)
 
 
+## Достижимые клетки юнита (BFS за HERO_MOVE_RANGE). Пустой словарь, если нельзя.
+func get_reachable_for(unit_id: String) -> Dictionary:
+	if state == null:
+		return {}
+	var u := state.get_unit(unit_id)
+	if u == null or not u.is_alive():
+		return {}
+	var occupied := {}
+	for other in state.units:
+		if other.is_alive() and other.id != unit_id:
+			occupied[CombatGrid.cell_key(other.x, other.y)] = true
+	return CombatGrid.reachable_cells(
+		u.x, u.y, CombatTypes.HERO_MOVE_RANGE, state.width, state.height, state.walls, occupied
+	)
+
+
+## Движение юнита в клетку (в пределах BFS-достижимости). Возвращает true при успехе.
+func move_unit(unit_id: String, x: int, y: int) -> bool:
+	if state == null:
+		return false
+	var u := state.get_unit(unit_id)
+	if u == null or not u.is_alive():
+		return false
+	var reach := get_reachable_for(unit_id)
+	if not reach.has(CombatGrid.cell_key(x, y)):
+		return false
+	u.x = x
+	u.y = y
+	Events.unit_moved.emit(unit_id, x, y)
+	return true
+
+
+## Враги, которых юнит может атаковать (ближний бой — сосед; дальний — в радиусе + LoS).
+## Возвращает Array[String] id целей.
+func attackable_enemies(unit_id: String) -> Array[String]:
+	var out: Array[String] = []
+	if state == null:
+		return out
+	var u := state.get_unit(unit_id)
+	if u == null or not u.is_alive():
+		return out
+	for other in state.units:
+		if not other.is_alive() or other.side == u.side:
+			continue
+		if CombatRules.can_melee_attack(u, other) \
+			or CombatRules.can_ranged_attack(u, other, CombatTypes.HERO_BASIC_RANGED_MAX_RANGE, state.walls):
+			out.append(other.id)
+	return out
+
+
+## Удобный «бой с целью»: сам выбирает ближний, если сосед, иначе дальний.
+## Возвращает нанесённый урон (0, если нельзя).
+func attack(attacker_id: String, target_id: String) -> int:
+	if state == null:
+		return 0
+	var attacker := state.get_unit(attacker_id)
+	var target := state.get_unit(target_id)
+	if attacker == null or target == null:
+		return 0
+	if not attacker.is_alive() or not target.is_alive():
+		return 0
+	if CombatRules.can_melee_attack(attacker, target):
+		return attack_melee(attacker_id, target_id)
+	if CombatRules.can_ranged_attack(attacker, target, CombatTypes.HERO_BASIC_RANGED_MAX_RANGE, state.walls):
+		return attack_ranged(attacker_id, target_id)
+	return 0
+
+
 ## Завершить ход текущего актора (переход к следующему живому).
 func end_turn() -> void:
 	if state == null:

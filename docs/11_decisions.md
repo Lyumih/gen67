@@ -219,3 +219,26 @@ static-методы вроде `ContentDB.get_unit_template(id)`). **Новых 
 **Следствия.** Тесты — `combat/tests/run_tests3.tscn` (46 пров.). Итого 164 проверки
 (47 + 71 + 46). Детерминизм сохраняется (RNG инжектируется в контроллер).
 UI/продвинутый бой-визуал пока не связан — Срез 4+.
+
+---
+
+## ADR-011 (Срез 4): UI-взаимодействие в бою
+
+**Решение.**
+
+- `combat/combat_scene.gd` — интерактивная сцена: клик по своему герою (текущему актору)
+  выбирает его; зелёные клетки — `CombatGrid.reachable_cells` (BFS, `HERO_MOVE_RANGE`);
+  жёлтые — враги в зоне атаки (`attackable_enemies`); клик по ним — `controller.attack`.
+  Space/Enter или кнопка — `end_turn`. HUD (CanvasLayer, создаётся в коде): раунд/актор/фаза,
+  подсказка, кнопка «Завершить ход», панель карты (L, исп., слоты, кнопки выбора мода из
+  оффера, «Детали карты» с `%%`-данными), лог (события `card_leveled_up`/`mod_leveled_up`).
+- `CombatController`: `move_unit`, `get_reachable_for`, `attackable_enemies`, `attack`
+  (диспетчер ближ/даль), сигнал `Events.unit_moved`.
+- `CombatRules.compute_initiative_with_mods` — пассивная инициатива от модов
+  (`ModPipeline.aggregate_passive_mod_bonuses`), использована в `build_round_turn_order`.
+- `CombatGrid.reachable_cells` — BFS-достижимость.
+
+**Следствия.** Тесты — `combat/tests/run_tests4.tscn` (29 пров., включая полную
+петлю «подойти → атаковать → победа»). Итого 193 проверки (47 + 71 + 46 + 29).
+Сцена `combat/combat_scene.tscn` запускается без ошибок. Визуал — минимальный (цвета/круги),
+арт отложен.

@@ -12,14 +12,23 @@ static func compute_initiative(unit: CombatUnit, gear_bonus: int = 0, battle_buf
 
 ## Порядок ходов на новый раунд: живые юниты, по убыванию инициативы,
 ## тай-брейк по id (лексикографически). Возвращает массив id.
+## Срез 4: пассивные бонусы инициативы от модов карты-носителя (carrier) учитываются.
+static func compute_initiative_with_mods(unit: CombatUnit) -> int:
+	var base := compute_initiative(unit)
+	if unit != null and unit.card != null:
+		var agg := ModPipeline.aggregate_passive_mod_bonuses(unit.card.mod_slots)
+		base += int(agg.get("initiative", 0))
+	return base
+
+
 static func build_round_turn_order(units: Array[CombatUnit]) -> Array[String]:
 	var alive: Array[CombatUnit] = []
 	for u in units:
 		if u.is_alive():
 			alive.append(u)
 	alive.sort_custom(func(a: CombatUnit, b: CombatUnit) -> bool:
-		var ia := compute_initiative(a)
-		var ib := compute_initiative(b)
+		var ia := compute_initiative_with_mods(a)
+		var ib := compute_initiative_with_mods(b)
 		if ia != ib:
 			return ia > ib
 		return a.id < b.id
