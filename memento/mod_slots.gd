@@ -32,6 +32,23 @@ static func rollback_carrier_level(slot_index: int) -> int:
 	return milestone_threshold(slot_index - 1)
 
 
+## Сделать выбор мода в слоте: переводит слот из empty(offer) в filled.
+## Проверяет, что mod_id есть в оффере слота (или если оффер отключён — принимает любой
+## шаблон из пула). Возвращает true при успехе. Мутирует слот.
+static func apply_mod_choice(slot: ModSlotState, mod_id: String) -> bool:
+	if slot == null or slot.is_filled:
+		return false
+	if slot.offer != null and not (mod_id in slot.offer.mod_ids):
+		return false
+	if ModCatalogLookup.get_template(mod_id).is_empty():
+		return false
+	slot.is_filled = true
+	slot.template_id = mod_id
+	slot.lm = 0
+	slot.offer = null
+	return true
+
+
 ## Синхронизация слотов под новый уровень носителя.
 ## make_offer(slot_index) -> ModOffer — вызывается для новых пустых слотов.
 ## slots — текущий массив ModSlotState (может быть короче/длиннее target).

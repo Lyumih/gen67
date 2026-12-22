@@ -197,3 +197,25 @@ static-методы вроде `ContentDB.get_unit_template(id)`). **Новых 
 **Следствия.** `memento/` реализует: броски `L`, токены `%%`, слоты/вехи, масштабирование
 `scaleModValue`, RNG (ЛКГ), фильтр/офферы модов, carrier-теги, пайплайн модов, сериализацию
 `CardInstance`/`ModSlotState`/`ModOffer`. Тесты — `memento/tests/run_tests2.tscn` (71 пров.)
+
+---
+
+## ADR-010 (Срез 3): Memento ↔ бой — прогресс и влияние модов
+
+**Решение.** Связь портирована с `gen-sp`:
+
+- `CardProgress.apply_card_use` — `uses_count += 1`, бросок `L` (1..100); успех → `global_level += 1`.
+- `CarrierLevelChange.after_carrier_level_change` — при росте `L` синк слотов
+  (`ModSlots.sync_mod_slots_for_level`), генерация офферов с детерминированным
+  seed `mod_offer_seed(carrier_id, slot, salt) = |hash("id:slot:salt")| + 1`.
+- `ModSlots.apply_mod_choice` — выбор мода из оффера в слот (`empty` → `filled`), lm=0.
+- `ModLevel.roll_lm_level_up` / `roll_all_lm_on_victory` — рост `Lm` за победу (по побеждённому).
+- `CombatController`: урон атаки = `ModPipeline.apply_damage_mods(base, unit.card.mod_slots)`;
+  при убийстве врага: бросок `Lm` всем героям с картой + бросок `L` карты убийцы.
+- `CombatUnit.card: CardInstance` (опционально, сериализуется); герои в сценарии
+  получают пустую карту-носитель (`template_id` = id шаблона).
+- Новые сигналы `Events`: `card_leveled_up(card_id, new_level)`, `mod_leveled_up(unit_id, slot)`.
+
+**Следствия.** Тесты — `combat/tests/run_tests3.tscn` (46 пров.). Итого 164 проверки
+(47 + 71 + 46). Детерминизм сохраняется (RNG инжектируется в контроллер).
+UI/продвинутый бой-визуал пока не связан — Срез 4+.

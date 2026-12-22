@@ -4,7 +4,7 @@ extends RefCounted
 ## Соответствует Unit из gen-sp/types.ts (подмножество под Срез 1).
 
 var id: String = ""
-var side: int = CombatTypes.Side.PLAYER  # CombatTypes.Side
+var side: int = CombatTypes.Side.PLAYER # CombatTypes.Side
 var x: int = 0
 var y: int = 0
 var hp: int = 1
@@ -16,6 +16,8 @@ var display_name: String = ""
 var archetype_id: String = ""
 ## Идентификатор расы (для врагов) — см. enemyRaces (позже).
 var race_id: String = ""
+## Карта-носитель Memento (для героев; у врагов можно null). См. CardInstance.
+var card: CardInstance = null
 
 func is_alive() -> bool:
 	return hp > 0
@@ -33,6 +35,7 @@ func to_dict() -> Dictionary:
 		"display_name": display_name,
 		"archetype_id": archetype_id,
 		"race_id": race_id,
+		"card": (card.to_dict() if card != null else null),
 	}
 
 static func from_dict(d: Dictionary) -> CombatUnit:
@@ -48,4 +51,7 @@ static func from_dict(d: Dictionary) -> CombatUnit:
 	u.display_name = String(d.get("display_name", ""))
 	u.archetype_id = String(d.get("archetype_id", ""))
 	u.race_id = String(d.get("race_id", ""))
+	var card_data = d.get("card", null)
+	if card_data is Dictionary and not card_data.is_empty():
+		u.card = CardInstance.from_dict(card_data)
 	return u

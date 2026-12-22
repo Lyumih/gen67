@@ -22,3 +22,7 @@ signal turn_advanced(actor_id: String, round_number: int)
 signal unit_attacked(attacker_id: String, target_id: String, damage: int)
 signal unit_died(unit_id: String)
 signal battle_finished(phase: int)
+
+# --- Memento (Срез 3: связь с боем) ---
+signal card_leveled_up(card_id: String, new_level: int)
+signal mod_leveled_up(unit_id: String, slot_index: int)

@@ -63,6 +63,15 @@ static func build_state(scenario: Dictionary) -> CombatState:
 			int(ud.get("y", 0)),
 			int(ud.get("unit_level", 1))
 		)
+		# Срез 3: героям выдаём карту-носитель Memento (пустые слоты).
+		if side == CombatTypes.Side.PLAYER:
+			var card := CardInstance.new()
+			card.id = "card_" + unit.id
+			card.template_id = tpl_id
+			card.global_level = 1
+			card.uses_count = 0
+			card.mod_slots = []
+			unit.card = card
 		state.units.append(unit)
 	CombatRules.start_battle(state)
 	return state
