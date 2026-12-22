@@ -342,3 +342,46 @@ statId, baseFlat|basePct, procChance, ops, enabled }`.
 экипировка/снятие/замена по слотам, `passive_equip` (5 слотов, дубли, переполнение),
 round-trip сохранения). Итого 374 проверки (47+71+46+29+47+66+68). Не сделано:
 эффекты предметов/пассивок в бою (ModPipeline), магазин, цепочка сценариев, UI хаба.
+
+---
+
+## ADR-015 (Срез 8): эффективные статы в бою + башня и экспедиция
+
+**Канон (сверено с gen-sp).**
+
+- `balance.ts`: `computeUnitStat = round(base * (1 + 0.01*unitLevel + 0.01*worldPower))`.
+- `passives/passiveBonus.ts`: `passiveTierMult(level) = 1 + 0.5*floor(level/100)`;
+  `computePassiveFlatBonus(baseFlat, level) = round(baseFlat * tier)`;
+  `computePassivePctBonus(baseStat, basePct, level) = round(baseStat * basePct / 100 * tier)`
+  (**basePct — проценты**: 20\*15% = 3).
+- `passives/passiveStatBonuses.ts`: `aggregatePassiveSkillStatBonuses` (flat/pct по надетым).
+- `stats/effectiveStats.ts`: `computeGearStatBonuses` = `aggregatePassiveModBonuses`
+  (health/defense/initiative от модов предметов); `computeEffectiveStat`.
+- `types.ts`: `TowerProgress { currentFloor, bestFloor, runSeed, floorsFirstCleared }`;
+  `Expedition { scenarioChainId, generationSeed, partySize, battleIndex, battleCount, shopLocked }`;
+  `towerBattle.test.ts`: `RESET_TOWER` (новый seed, этаж 1, best/cleared сохраняются),
+  `RETRY_CURRENT_BATTLE` (тот же этаж).
+
+**Решение.**
+
+- `campaign/stats_effective.gd` (`StatsEffective`): формулы `compute_unit_stat`,
+  `compute_effective_stat`, `passive_tier_mult`, `compute_passive_flat_bonus`,
+  `compute_passive_pct_bonus`; агрегаторы `aggregate_passive_stat_bonuses`,
+  `aggregate_gear_stat_bonuses`, `aggregate_card_stat_bonuses`, `all_passive_bonuses`.
+- `data/passives_catalog.gd`: `base_pct` приведён к процентам (5, не 0.05) по канону.
+- `combat/combat_unit.gd`: поля `bonus_initiative/bonus_attack/bonus_defense` (сериализуемо).
+- `combat/combat_rules.gd`: `compute_initiative_with_mods` += `unit.bonus_initiative`.
+- `combat/combat_controller.gd`: `_apply_attack` учитывает `bonus_attack - bonus_defense`
+  (мин. 1), возвращает фактический урон; `attack_melee/ranged` возвращают его же;
+  событие `unit_attacked` получает фактический урон.
+- `campaign/character_battle_stats.gd` (`CharacterBattleStats`): `bonuses_for_character`,
+  `apply_to_unit`, `build_battle_with_campaign` (переносит бонусы персонажа в бой).
+- `campaign/tower.gd` (`Tower`): `mark_floor_cleared/reset/retry_floor`, сериализация.
+- `campaign/expedition.gd` (`Expedition`): `advance/battles_remaining/is_finished`, сериализация.
+- `campaign/campaign_state.gd`: поля `tower`, `expedition` (+ round-trip).
+
+**Следствия.** Тесты — `campaign/tests/run_tests8.tscn` (64 пров.: формулы статов/тиров,
+бонусы экипировки/карты/пассивок, применение в бою (атака/защита/мин.1), сборка боя с кампанией,
+башня (этаж/рекорд/сброс/ретруй), экспедиция (advance/finished), round-trip сохранения).
+Итого 438 проверок (47+71+46+29+47+66+68+64). Не сделано: магазин, UI хаба,
+ротация цепочки сценариев, эффекты пассивок-триггеров в бою (proc).

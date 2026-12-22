@@ -69,8 +69,7 @@ func attack_melee(attacker_id: String, target_id: String) -> int:
 		return 0
 	var base_damage := CombatTypes.HERO_BASIC_MELEE_DAMAGE
 	var damage := ModPipeline.apply_damage_mods(float(base_damage), _unit_mod_slots(attacker))
-	_apply_attack(attacker, target, damage)
-	return damage
+	return _apply_attack(attacker, target, damage)
 
 
 ## Атака в дальнем бою (манхэттен в [1, maxRange] + LoS).
@@ -87,20 +86,22 @@ func attack_ranged(attacker_id: String, target_id: String, max_range: int = Comb
 		return 0
 	var base_damage := CombatTypes.HERO_BASIC_RANGED_DAMAGE
 	var damage := ModPipeline.apply_damage_mods(float(base_damage), _unit_mod_slots(attacker))
-	_apply_attack(attacker, target, damage)
-	return damage
+	return _apply_attack(attacker, target, damage)
 
 
-func _apply_attack(attacker: CombatUnit, target: CombatUnit, damage: int) -> void:
+func _apply_attack(attacker: CombatUnit, target: CombatUnit, damage: int) -> int:
+	# Срез 8: бонусы экипировки/пассивок — атака и защита (мин. 1 урон).
+	var dmg := maxi(1, damage + attacker.bonus_attack - target.bonus_defense)
 	var was_alive := target.is_alive()
-	CombatRules.with_damage(target, damage)
-	Events.unit_attacked.emit(attacker.id, target.id, damage)
+	CombatRules.with_damage(target, dmg)
+	Events.unit_attacked.emit(attacker.id, target.id, dmg)
 	if was_alive and not target.is_alive():
 		Events.unit_died.emit(target.id)
 		_on_unit_killed(attacker, target)
 	CombatRules.check_phase(state)
 	if state.phase != CombatTypes.BattlePhase.ONGOING:
 		Events.battle_finished.emit(state.phase)
+	return dmg
 
 
 ## Прогресс за убийство врага (см. docs/06_progression.md):

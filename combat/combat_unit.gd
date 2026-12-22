@@ -18,6 +18,10 @@ var archetype_id: String = ""
 var race_id: String = ""
 ## Карта-носитель Memento (для героев; у врагов можно null). См. CardInstance.
 var card: CardInstance = null
+## Срез 8: бонусы статов от экипировки/пассивок (применяются к бою).
+var bonus_initiative: int = 0
+var bonus_attack: int = 0
+var bonus_defense: int = 0
 
 func is_alive() -> bool:
 	return hp > 0
@@ -36,6 +40,9 @@ func to_dict() -> Dictionary:
 		"archetype_id": archetype_id,
 		"race_id": race_id,
 		"card": (card.to_dict() if card != null else null),
+		"bonus_initiative": bonus_initiative,
+		"bonus_attack": bonus_attack,
+		"bonus_defense": bonus_defense,
 	}
 
 static func from_dict(d: Dictionary) -> CombatUnit:
@@ -51,6 +58,9 @@ static func from_dict(d: Dictionary) -> CombatUnit:
 	u.display_name = String(d.get("display_name", ""))
 	u.archetype_id = String(d.get("archetype_id", ""))
 	u.race_id = String(d.get("race_id", ""))
+	u.bonus_initiative = int(d.get("bonus_initiative", 0))
+	u.bonus_attack = int(d.get("bonus_attack", 0))
+	u.bonus_defense = int(d.get("bonus_defense", 0))
 	var card_data = d.get("card", null)
 	if card_data is Dictionary and not card_data.is_empty():
 		u.card = CardInstance.from_dict(card_data)

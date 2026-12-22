@@ -17,6 +17,10 @@ var characters: Array[CharacterInstance] = []
 var squad: Squad = Squad.new()
 ## Кандидаты таверны (Dictionary из Tavern.generate_candidates). См. Tavern.
 var tavern_candidates: Array[Dictionary] = []
+## Башня (режим «бесконечная башня»). Может быть null. См. Tower.
+var tower: Tower = null
+## Экспедиция (цепочка сценариев). Может быть null. См. Expedition.
+var expedition: Expedition = null
 
 
 func to_dict() -> Dictionary:
@@ -31,6 +35,8 @@ func to_dict() -> Dictionary:
 		"characters": chars,
 		"squad": (squad.to_dict() if squad != null else null),
 		"tavern_candidates": tavern_candidates.duplicate(true),
+		"tower": (tower.to_dict() if tower != null else null),
+		"expedition": (expedition.to_dict() if expedition != null else null),
 	}
 
 
@@ -51,4 +57,10 @@ static func from_dict(d: Dictionary) -> CampaignState:
 	for tc in d.get("tavern_candidates", []):
 		if tc is Dictionary:
 			s.tavern_candidates.append(tc.duplicate(true))
+	var tower_data = d.get("tower", null)
+	if tower_data is Dictionary:
+		s.tower = Tower.from_dict(tower_data)
+	var exp_data = d.get("expedition", null)
+	if exp_data is Dictionary:
+		s.expedition = Expedition.from_dict(exp_data)
 	return s

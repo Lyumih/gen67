@@ -13,11 +13,14 @@ static func compute_initiative(unit: CombatUnit, gear_bonus: int = 0, battle_buf
 ## Порядок ходов на новый раунд: живые юниты, по убыванию инициативы,
 ## тай-брейк по id (лексикографически). Возвращает массив id.
 ## Срез 4: пассивные бонусы инициативы от модов карты-носителя (carrier) учитываются.
+## Срез 8: + бонус инициативы от экипировки/пассивок персонажа (unit.char_bonus_initiative).
 static func compute_initiative_with_mods(unit: CombatUnit) -> int:
 	var base := compute_initiative(unit)
 	if unit != null and unit.card != null:
 		var agg := ModPipeline.aggregate_passive_mod_bonuses(unit.card.mod_slots)
 		base += int(agg.get("initiative", 0))
+	if unit != null:
+		base += unit.bonus_initiative
 	return base
 
 

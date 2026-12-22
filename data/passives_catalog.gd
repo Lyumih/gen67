@@ -5,9 +5,9 @@ extends RefCounted
 
 const PASSIVE_TEMPLATES: Array[Dictionary] = [
 	{"id": "warrior_fortitude", "label": "Стойкость воина", "class_flavor": "warrior", "effect_kind": "stat_flat", "level_trigger": "on_damaged", "stat_id": "defense", "base_flat": 2, "ops": [], "enabled": true},
-	{"id": "warrior_vigor", "label": "Ярость воина", "class_flavor": "warrior", "effect_kind": "stat_pct", "level_trigger": "on_damaged", "stat_id": "attack", "base_pct": 0.05, "ops": [], "enabled": true},
+	{"id": "warrior_vigor", "label": "Ярость воина", "class_flavor": "warrior", "effect_kind": "stat_pct", "level_trigger": "on_damaged", "stat_id": "attack", "base_pct": 5, "ops": [], "enabled": true},
 	{"id": "mage_arcane_focus", "label": "Концентрация мага", "class_flavor": "mage", "effect_kind": "stat_flat", "level_trigger": "on_card_attack", "stat_id": "skill", "base_flat": 1, "ops": [], "enabled": true},
-	{"id": "ranger_keen_eye", "label": "Острый глаз", "class_flavor": "ranger", "effect_kind": "stat_pct", "level_trigger": "on_strike", "stat_id": "attack", "base_pct": 0.05, "ops": [], "enabled": true},
+	{"id": "ranger_keen_eye", "label": "Острый глаз", "class_flavor": "ranger", "effect_kind": "stat_pct", "level_trigger": "on_strike", "stat_id": "attack", "base_pct": 5, "ops": [], "enabled": true},
 	{"id": "healer_blessing", "label": "Благословение", "class_flavor": "healer", "effect_kind": "stat_flat", "level_trigger": "on_card_heal", "stat_id": "heal", "base_flat": 2, "ops": [], "enabled": true},
 	# Закрытые (enabled = false) — как в каноне: в оффер-пул не входят.
 	{"id": "rogue_venom", "label": "Яд разбойника", "class_flavor": "rogue", "effect_kind": "proc", "level_trigger": "on_strike", "stat_id": "attack", "proc_chance": 0.15, "ops": [], "enabled": false},
