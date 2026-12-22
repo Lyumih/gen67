@@ -242,3 +242,36 @@ UI/продвинутый бой-визуал пока не связан — С�
 петлю «подойти → атаковать → победа»). Итого 193 проверки (47 + 71 + 46 + 29).
 Сцена `combat/combat_scene.tscn` запускается без ошибок. Визуал — минимальный (цвета/круги),
 арт отложен.
+
+---
+
+## ADR-012 (Срез 5): прогрессия за победой (награды, worldPower, сохранение)
+
+**Канон (сверено с gen-sp).**
+
+- `campaign/scenarioRewards.ts`: `goldForScenarioVictory(idx) = 50 + enemySpawnCount*5`.
+- `battle/reducer.ts`: `WORLD_POWER_PER_ENEMY_KILL = 1` — `worldPower` растёт на 1 за смерть врага.
+- `persistence/schema.ts`: `SaveEnvelopeV1 { version, campaign }`, `SAVE_VERSION`.
+- `campaign/applyVictoryModRolls.ts`: при победе — `rollCardLevelUp(slot.lm)` по заполненным
+  слотам (уже в Срезе 3 через `ModLevel.roll_all_lm_on_victory`).
+
+**Решение.**
+
+- `campaign/campaign_state.gd` (`CampaignState`): `scenario_index`, `gold`, `world_power`,
+  `phase`, `characters: Array[CharacterInstance]`; `to_dict/from_dict`.
+- `campaign/character_instance.gd` (`CharacterInstance`): `id`, `template_id`,
+  `unit_level`, `card: CardInstance`.
+- `campaign/rewards.gd` (`CampaignRewards`, чистые функции): `gold_for_scenario_victory`,
+  `enemy_spawn_count`, `world_power_gain_for_enemy_kill`, `apply_victory(campaign, battle_wp, slot)`.
+- `CombatController._on_unit_killed`: `state.world_power += 1` на смерть врага (канон).
+- `campaign/save_codec.gd` (`SaveCodec`): версия схемы `SAVE_VERSION=1`, конверт
+  `{version, campaign}`, `_migrate` (v0/«голое» состояние → v1), `to_json/parse_json`.
+- `campaign/save_manager.gd` (`SaveManager`, Node не AutoLoad): `save_campaign`/`load_campaign`
+  через `FileAccess` в `user://`.
+- `combat_scene.gd`: на победе показывает награду (золото + worldPower) и кнопку
+  «Сохранить прогресс» (save → load → лог).
+
+**Следствия.** Тесты — `campaign/tests/run_tests5.tscn` (47 пров.: канон золота, worldPower
+на kill, apply_victory, round-trip JSON, миграция версий, файловый save/load).
+Итого 240 проверок (47 + 71 + 46 + 29 + 47). Не сделано (следующие срезы): таверна, отряд,
+экипировка, пассивки, цепочка сценариев, `scenarioIndex`-цикл.

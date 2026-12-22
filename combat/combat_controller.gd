@@ -111,6 +111,8 @@ func _on_unit_killed(attacker: CombatUnit, dead: CombatUnit) -> void:
 		return
 	if dead.side != CombatTypes.Side.ENEMY:
 		return
+	# Срез 5: worldPower растёт на 1 за смерть врага (канон gen-sp).
+	state.world_power += CampaignRewards.world_power_gain_for_enemy_kill()
 	# Победа над врагом: все герои, у которых есть карта, получают бросок Lm по слотам.
 	for u in state.units:
 		if u.side != CombatTypes.Side.PLAYER or u.card == null:

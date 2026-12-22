@@ -111,8 +111,37 @@ func _on_battle_finished(phase: int) -> void:
 	_refresh_all()
 	if phase == CombatTypes.BattlePhase.VICTORY:
 		_status_label.text = "ПОБЕДА!"
+		_show_victory_reward()
 	elif phase == CombatTypes.BattlePhase.DEFEAT:
 		_status_label.text = "ПОРАЖЕНИЕ"
+
+
+## Срез 5: экран награды за победу (золото + worldPower) и кнопка сохранения.
+func _show_victory_reward() -> void:
+	if _state == null:
+		return
+	var campaign := CampaignState.new()
+	campaign.characters.append(CharacterInstance.new())
+	var report := CampaignRewards.apply_victory(campaign, _state.world_power, 0)
+	_log_label.text = "Награда: +%d золота, worldPower=%d. Нажмите «Сохранить»." % [
+		int(report.get("gold_gained", 0)), int(report.get("world_power_after", 0))
+	]
+	var save_btn := Button.new()
+	save_btn.text = "Сохранить прогресс"
+	save_btn.pressed.connect(func() -> void:
+		var mgr := SaveManager.new()
+		add_child(mgr)
+		mgr.file_name = "gen67_test_save.json"
+		var ok := mgr.save_campaign(campaign)
+		var loaded := mgr.load_campaign()
+		_log_label.text = "Сохранено: %s | загружено: %s (gold=%d, wp=%d)" % [
+			str(ok), str(loaded.get("ok", false)),
+			(loaded.get("campaign").gold if loaded.get("campaign") != null else 0),
+			(loaded.get("campaign").world_power if loaded.get("campaign") != null else 0)
+		]
+		mgr.queue_free()
+	)
+	_hud.add_child(save_btn)
 
 
 func _on_card_leveled_up(card_id: String, new_level: int) -> void:
