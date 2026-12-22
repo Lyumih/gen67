@@ -26,6 +26,8 @@ var _log_label: Label
 var _selection_label: Label
 var _card_panel: VBoxContainer
 var _end_turn_btn: Button
+var _proc_label: Label = null
+var _proc_log: Array[String] = []
 
 
 func _ready() -> void:
@@ -37,6 +39,7 @@ func _ready() -> void:
 	Events.battle_finished.connect(_on_battle_finished)
 	Events.card_leveled_up.connect(_on_card_leveled_up)
 	Events.mod_leveled_up.connect(_on_mod_leveled_up)
+	Events.proc_triggered.connect(_on_proc_triggered)
 	_build_ui()
 	controller.start_scenario("scenario_first_blood")
 
@@ -72,6 +75,12 @@ func _build_ui() -> void:
 	_log_label.position = Vector2(8, CELL * 8 + 8)
 	_log_label.modulate = Color(0.8, 0.8, 0.8)
 	_hud.add_child(_log_label)
+
+	_proc_label = Label.new()
+	_proc_label.position = Vector2(8, CELL * 8 + 30)
+	_proc_label.modulate = Color(0.9, 0.7, 1.0)
+	_proc_label.text = ""
+	_hud.add_child(_proc_label)
 
 
 # --- Обработчики событий ---
@@ -142,6 +151,15 @@ func _show_victory_reward() -> void:
 		mgr.queue_free()
 	)
 	_hud.add_child(save_btn)
+
+
+func _on_proc_triggered(unit_id: String, source: String, detail: String) -> void:
+	# Срез 12: лог proc-событий (доп. удары mods, триггерные пассивки).
+	_proc_log.append("%s [%s] %s" % [unit_id, source, detail])
+	while _proc_log.size() > 5:
+		_proc_log.pop_front()
+	if _proc_label != null:
+		_proc_label.text = "PROC: " + " | ".join(_proc_log)
 
 
 func _on_card_leveled_up(card_id: String, new_level: int) -> void:

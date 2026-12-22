@@ -15,6 +15,10 @@ var round_number: int = 1
 var phase: int = CombatTypes.BattlePhase.ONGOING
 ## Сила мира кампании (пока не используется в Срезе 1, но поле нужно для модели).
 var world_power: int = 0
+## Срез 12 (баланс): кулдаун дальней атаки героя, unit_id -> ходы (канон heroRangedCooldown.ts).
+var hero_ranged_cooldown: Dictionary = {}
+## Пропустить тик кулдауна для актёра, который только что отстрелялся.
+var skip_hero_cooldown_tick: bool = false
 
 func add_wall(x: int, y: int) -> void:
 	walls[CombatGrid.cell_key(x, y)] = true
@@ -49,6 +53,8 @@ func to_dict() -> Dictionary:
 		"round_number": round_number,
 		"phase": phase,
 		"world_power": world_power,
+		"hero_ranged_cooldown": hero_ranged_cooldown.duplicate(true),
+		"skip_hero_cooldown_tick": skip_hero_cooldown_tick,
 	}
 
 static func from_dict(d: Dictionary) -> CombatState:
@@ -68,4 +74,9 @@ static func from_dict(d: Dictionary) -> CombatState:
 	s.round_number = int(d.get("round_number", 1))
 	s.phase = int(d.get("phase", CombatTypes.BattlePhase.ONGOING))
 	s.world_power = int(d.get("world_power", 0))
+	var cd_data = d.get("hero_ranged_cooldown", {})
+	if cd_data is Dictionary:
+		for k in cd_data.keys():
+			s.hero_ranged_cooldown[String(k)] = int(cd_data[k])
+	s.skip_hero_cooldown_tick = bool(d.get("skip_hero_cooldown_tick", false))
 	return s

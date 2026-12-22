@@ -110,3 +110,18 @@ static func create_expedition(chain: Dictionary, seed_value: int) -> Expedition:
 	e.battle_index = 0
 	e.shop_locked = true
 	return e
+
+
+## Срез 12: развернуть список id сценариев по chain id + seed (для Expedition).
+static func resolve_scenarios_chain_id(chain_id: String, seed_value: int) -> Array[String]:
+	var chain := get_chain(chain_id)
+	if chain.is_empty():
+		return []
+	return resolve_scenarios(chain, seed_value)
+
+
+## Срез 12: сценарии конкретной экспедиции (по её chain id + seed).
+static func resolve_scenarios_for(expedition: Expedition) -> Array[String]:
+	if expedition == null:
+		return []
+	return resolve_scenarios_chain_id(expedition.scenario_chain_id, expedition.generation_seed)

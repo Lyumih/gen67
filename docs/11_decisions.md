@@ -491,3 +491,45 @@ resolve_scenarios, продажа предмета (50%, снятие, удал�
 Итого 671 проверка (47+71+46+29+47+66+68+64+69+24+140). Обе сцены (хаб и бой) запускаются
 headless без ошибок. Не сделано: UI-отображение боевого журнала proc-событий, экран
 награды экспедиции, боевая связка экспедиции (следующий сценарий по цепочке), баланс.
+
+---
+
+## ADR-019 (Срез 12): связка экспедиции в бою, экран итогов, proc-лог, кулдаун дальнего боя
+
+**Канон (сверено с gen-sp).**
+- `battle/heroRangedCooldown.ts`: `getHeroRangedCooldown/isHeroRangedReady/
+  setHeroRangedCooldown/tickHeroRangedCooldown` + `HERO_BASIC_RANGED_COOLDOWN_TURNS = 1`
+  (в `battle/combat.ts`).
+- `battle/reducer.ts`: `mitigatePassiveDefense`, `applyPassiveAttackBonus`,
+  `rollPassiveCritDamage`; proc-лог (`modProcLog`) — событие proc в журнал боя.
+- `balance.ts`: `computeUnitStat = round(base*(1 + 1%*level + 1%*worldPower))` — уже
+  в StatsEffective (совпадает).
+- `expedition/config.ts`: `resolveScenarios`/battle_count (уже в Срезе 11).
+
+**Решение.**
+- `campaign/expedition.gd`: `current_scenario_id()`, `scenario_ids()`, `advance_to_next()`
+  (не двигает индекс за границей цепочки).
+- `data/expedition_chains.gd`: `resolve_scenarios_chain_id`, `resolve_scenarios_for`.
+- `combat/combat_controller.gd`: `start_expedition_battle(expedition, campaign)` (боевой
+  сценарий по текущему индексу цепочки с персонажами кампании через
+  `CharacterBattleStats.build_battle_with_campaign`), `finish_expedition_battle`
+  (синк прогресса), `is_ranged_ready/_set_ranged_cooldown/_tick_ranged_cooldown`
+  (кулдаун 1 ход после выстрела героя, тик при `end_turn`, флаг skip).
+- `combat/combat_types.gd`: `HERO_BASIC_RANGED_COOLDOWN_TURNS = 1`;
+  `combat/combat_state.gd`: `hero_ranged_cooldown`, `skip_hero_cooldown_tick` (сериализуемо).
+- `autoloads/event_bus.gd`: сигнал `proc_triggered(unit_id, source, detail)`; контроллер
+  эмитит его при proc-extra-hit и триггерных пассивках; `combat/combat_scene.gd` —
+  `_proc_label` + `_proc_log` (последние 5 записей) в HUD.
+- `campaign/expedition_results.gd` (`ExpeditionResults`): `summary(campaign)` (status/
+  chain/battles/lines), `completion_reward` (50 + 10*боёв), `apply_completion_reward`
+  (начисляет золото при завершении). Хаб: экран итогов (сводка строк) + награда при
+  завершении последнего боя.
+
+**Следствия.** Тесты — `campaign/tests/run_tests12.tscn` (39 пров.: current_scenario_id/
+scenario_ids/advance_to_next, start_expedition_battle/finish_expedition_battle,
+итоги экспедиции (none/active/finished, lines), награда (80 за 3 боя, нет до завершения),
+эмиссия `proc_triggered` при доп. ударе, кулдаун дальнего боя (выстрел → не готов,
+второй выстрел 0; тик 2→1→0)). Итого 710 проверок (47+71+46+29+47+66+68+64+69+24+140+39).
+Сцены хаба и боя headless без ошибок. Не сделано: переход сцены боя → сцена исхода →
+следующий бой (сейчас связка за API контроллера), крит-урон по critChance, defence-фактор
+игнора брони босса, расширенный баланс-тюнинг.

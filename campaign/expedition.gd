@@ -52,3 +52,24 @@ func battles_remaining() -> int:
 
 func is_finished() -> bool:
 	return battle_index >= battle_count
+
+
+## Срез 12: id сценария текущего боя цепочки (по chain id + seed).
+func current_scenario_id() -> String:
+	var ids := ExpeditionChains.resolve_scenarios_for(self)
+	if battle_index < 0 or battle_index >= ids.size():
+		return ""
+	return ids[battle_index]
+
+
+## Срез 12: список id сценариев всей цепочки (детерминированно по seed).
+func scenario_ids() -> Array[String]:
+	return ExpeditionChains.resolve_scenarios_chain_id(scenario_chain_id, generation_seed)
+
+
+## Срез 12: следующий бой после победы; true, если цепочка завершена.
+## В отличие от advance() не двигает индекс, если цепочка уже завершена.
+func advance_to_next() -> bool:
+	if is_finished():
+		return true
+	return advance()

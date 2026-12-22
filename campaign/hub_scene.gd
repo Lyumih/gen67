@@ -336,10 +336,22 @@ func _refresh_modes() -> void:
 		exp_btn.text = "Бой экспедиции пройден"
 		exp_btn.pressed.connect(func() -> void:
 			var done := campaign.expedition.advance()
-			_log("Экспедиция: %s" % ("завершена!" if done else "следующий бой."))
+			if done:
+				var got := ExpeditionResults.apply_completion_reward(campaign)
+				_log("Экспедиция завершена! Награда: +%dз" % got)
+			else:
+				_log("Экспедиция: следующий бой.")
 			_refresh_all()
 		)
 		box.add_child(exp_btn)
+	# Срез 12: экран итогов экспедиции (сводка строк).
+	if campaign.expedition != null:
+		var sum := ExpeditionResults.summary(campaign)
+		for line in sum.get("lines", []):
+			var l := Label.new()
+			l.text = String(line)
+			l.modulate = Color(0.85, 0.95, 0.7)
+			box.add_child(l)
 
 
 func _target_character() -> CharacterInstance:

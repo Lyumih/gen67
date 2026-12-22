@@ -27,3 +27,6 @@ signal battle_finished(phase: int)
 # --- Memento (Срез 3: связь с боем) ---
 signal card_leveled_up(card_id: String, new_level: int)
 signal mod_leveled_up(unit_id: String, slot_index: int)
+
+# --- Combat (Срез 12: proc-события в UI) ---
+signal proc_triggered(unit_id: String, source: String, detail: String)

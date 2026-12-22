@@ -29,6 +29,31 @@ func set_state(new_state: CombatState) -> void:
 	state = new_state
 
 
+## Срез 12: старт боя по текущему сценарию экспедиции (с учётом персонажей кампании).
+## Возвращает true, если бой начат. scenario — сценарий, подобранный цепочкой.
+func start_expedition_battle(expedition: Expedition, campaign: CampaignState) -> bool:
+	if expedition == null:
+		return false
+	var scenario_id := expedition.current_scenario_id()
+	if scenario_id == "":
+		return false
+	var new_state := CharacterBattleStats.build_battle_with_campaign(campaign, scenario_id)
+	if new_state == null:
+		return false
+	state = new_state
+	Events.battle_started.emit(state)
+	Events.turn_advanced.emit(CombatRules.current_actor_id(state), state.round_number)
+	return true
+
+
+## Срез 12: бой завершён победой — синхронизировать прогресс экспедиции.
+## Возвращает true, если цепочка завершена (все бои пройдены).
+func finish_expedition_battle(expedition: Expedition) -> bool:
+	if expedition == null:
+		return false
+	return expedition.advance_to_next()
+
+
 ## Задать RNG (для детерминированных тестов).
 func set_rng(r: Rng) -> void:
 	rng = r
@@ -72,6 +97,8 @@ func attack_melee(attacker_id: String, target_id: String) -> int:
 	var total := _apply_attack(attacker, target, damage)
 	# Срез 11: proc-моды (extra hits) — отдельные удары с тем же уроном.
 	for res in ModPipeline.roll_proc_extra_hits(_unit_mod_slots(attacker), rng):
+		Events.proc_triggered.emit(attacker.id, "proc_extra_hit",
+			"мод %s: +%d удар(а)" % [String(res.get("label", res.get("modTemplateId", ""))), int(res.get("extra_hits", 0))])
 		for _i in range(int(res.get("extra_hits", 0))):
 			if not target.is_alive():
 				break
@@ -91,15 +118,56 @@ func attack_ranged(attacker_id: String, target_id: String, max_range: int = Comb
 		return 0
 	if not CombatRules.can_ranged_attack(attacker, target, max_range, state.walls):
 		return 0
+	# Срез 12 (баланс): кулдаун дальней атаки героя (канон heroRangedCooldown).
+	if not is_ranged_ready(attacker.id):
+		return 0
 	var base_damage := CombatTypes.HERO_BASIC_RANGED_DAMAGE
 	var damage := ModPipeline.apply_damage_mods(float(base_damage), _unit_mod_slots(attacker))
 	var total := _apply_attack(attacker, target, damage)
 	for res in ModPipeline.roll_proc_extra_hits(_unit_mod_slots(attacker), rng):
+		Events.proc_triggered.emit(attacker.id, "proc_extra_hit",
+			"мод %s: +%d удар(а)" % [String(res.get("label", res.get("modTemplateId", ""))), int(res.get("extra_hits", 0))])
 		for _i in range(int(res.get("extra_hits", 0))):
 			if not target.is_alive():
 				break
 			total += _apply_attack(attacker, target, damage)
+	# Срез 12: после выстрела героя — кулдаун дальней атаки.
+	_set_ranged_cooldown(attacker.id)
 	return total
+
+
+## Кулдаун дальней атаки героя: готов ли отстрелиться (<= 0).
+func is_ranged_ready(unit_id: String) -> bool:
+	if state == null:
+		return true
+	return int(state.hero_ranged_cooldown.get(unit_id, 0)) <= 0
+
+
+func _set_ranged_cooldown(unit_id: String) -> void:
+	if state == null:
+		return
+	var unit := state.get_unit(unit_id)
+	if unit == null or unit.side != CombatTypes.Side.PLAYER:
+		return
+	var cd := CombatTypes.HERO_BASIC_RANGED_COOLDOWN_TURNS
+	if cd <= 0:
+		return
+	state.hero_ranged_cooldown[unit_id] = cd
+	state.skip_hero_cooldown_tick = true
+
+
+## Срез 12: тик кулдауна в начале/конце хода актора (канон tickHeroRangedCooldown).
+func _tick_ranged_cooldown(actor_id: String) -> void:
+	if state == null or actor_id == "":
+		return
+	var cur := int(state.hero_ranged_cooldown.get(actor_id, 0))
+	if cur <= 0:
+		return
+	var nxt := cur - 1
+	if nxt <= 0:
+		state.hero_ranged_cooldown.erase(actor_id)
+	else:
+		state.hero_ranged_cooldown[actor_id] = nxt
 
 
 func _apply_attack(attacker: CombatUnit, target: CombatUnit, damage: int) -> int:
@@ -125,7 +193,11 @@ func _trigger_bonus(unit: CombatUnit, trigger: String) -> int:
 	var bonus := 0
 	for p in PassiveProc.roll_triggered(unit.passives, unit.passive_equip, trigger, rng):
 		var eff := PassiveProc.effect_bonus(p, unit.base_stats)
-		bonus += int(eff.get("attack", 0))
+		var b := int(eff.get("attack", 0))
+		if b != 0:
+			Events.proc_triggered.emit(unit.id, trigger,
+				"пассивка %s: %+d к урону" % [p.template_id, b])
+		bonus += b
 	return bonus
 
 
@@ -270,5 +342,11 @@ func end_turn() -> void:
 		return
 	if state.phase != CombatTypes.BattlePhase.ONGOING:
 		return
+	var ending_actor := CombatRules.current_actor_id(state)
 	CombatRules.advance_turn(state)
+	# Срез 12: тик кулдауна дальнего боя (кроме актора, только что отстрелявшегося).
+	if state.skip_hero_cooldown_tick:
+		state.skip_hero_cooldown_tick = false
+	else:
+		_tick_ranged_cooldown(ending_actor)
 	Events.turn_advanced.emit(CombatRules.current_actor_id(state), state.round_number)
