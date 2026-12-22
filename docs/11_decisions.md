@@ -305,3 +305,40 @@ member_ids/to_dict/from_dict`.
 кандидатов, детерминизм по seed, стоимость refresh, найм, слоты отряда, round-trip сохранения
 мета-полей). Итого 306 проверок (47+71+46+29+47+66). Не сделано: экипировка, пассивки,
 цепочка сценариев, UI хаба.
+
+---
+
+## ADR-014 (Срез 7): экипировка (предметы) и пассивные навыки
+
+**Канон (сверено с gen-sp).**
+
+- `types.ts`: `EquipmentSlot = 'weapon' | 'armor' | 'accessory'`;
+  `ItemInstance { id, templateId, itemLevel, modSlots }`;
+  `PassiveInstance { id, templateId, global_level, uses_count, modSlots }`;
+  `Character.equipment: Record<EquipmentSlot, string|null>`, `items`, `passives`,
+  `passiveEquip: (string|null)[5]`.
+- `content/itemTemplates.ts`: `ItemTemplate { id, slot, shopPrice, hpPctPerLevel,
+damagePctPerLevel, label, tags, recommendedClassId, modAffinity }`.
+- `content/passiveTemplates.ts`: `PassiveTemplate { id, label, effectKind, levelTrigger,
+statId, baseFlat|basePct, procChance, ops, enabled }`.
+
+**Решение.**
+
+- `data/items_catalog.gd` (`ItemsCatalog`): шаблоны предметов (9 записей), `EQUIPMENT_SLOTS`,
+  `items_for_slot`, `is_valid_slot`.
+- `data/passives_catalog.gd` (`PassivesCatalog`): шаблоны пассивок (6 записей, 5 enabled),
+  `offer_pool`, `passive_equip_capacity() == 5`.
+- `campaign/item_instance.gd` (`ItemInstance`): `id/template_id/item_level/mod_slots`,
+  `to_dict/from_dict`, `template()`, `slot()`.
+- `campaign/passive_instance.gd` (`PassiveInstance`): как у карты + `template()`.
+- `campaign/equipment.gd` (`Equipment`): `empty_equipment`, `normalize`, `equip_item`
+  (в слот по шаблону), `unequip_slot`, `equipped_item`, `equipped_items`.
+- `campaign/passive_equip.gd` (`PassiveEquip`): 5 слотов, `equip_passive`/`unequip_passive`,
+  `equipped_passives`, `is_full`, `first_free_slot`.
+- `campaign/character_instance.gd`: поля `equipment`, `items`, `passives`, `passive_equip`
+  - сериализация (round-trip).
+
+**Следствия.** Тесты — `campaign/tests/run_tests7.tscn` (68 пров.: каталоги, `ItemInstance`,
+экипировка/снятие/замена по слотам, `passive_equip` (5 слотов, дубли, переполнение),
+round-trip сохранения). Итого 374 проверки (47+71+46+29+47+66+68). Не сделано:
+эффекты предметов/пассивок в бою (ModPipeline), магазин, цепочка сценариев, UI хаба.
