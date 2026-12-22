@@ -29,3 +29,11 @@ static func get_scenario(id: String) -> Dictionary:
 
 static func all_scenarios() -> Array[Dictionary]:
 	return Scenarios.all_scenarios()
+
+
+static func get_mod(id: String) -> Dictionary:
+	return ModsCatalog.get_mod_template(id)
+
+
+static func mod_offer_pool() -> Array[Dictionary]:
+	return ModsCatalog.offer_pool()
