@@ -22,11 +22,19 @@ var card: CardInstance = null
 var bonus_initiative: int = 0
 var bonus_attack: int = 0
 var bonus_defense: int = 0
+## Срез 11: пассивки персонажа (для триггерных эффектов в бою).
+var passives: Array[PassiveInstance] = []
+var passive_equip: Array[String] = []
+## Базовые статы персонажа (для %-пассивок). Пусто — не считаем.
+var base_stats: Dictionary = {}
 
 func is_alive() -> bool:
 	return hp > 0
 
 func to_dict() -> Dictionary:
+	var passives_arr: Array = []
+	for p in passives:
+		passives_arr.append(p.to_dict())
 	return {
 		"id": id,
 		"side": CombatTypes.side_to_string(side),
@@ -43,6 +51,9 @@ func to_dict() -> Dictionary:
 		"bonus_initiative": bonus_initiative,
 		"bonus_attack": bonus_attack,
 		"bonus_defense": bonus_defense,
+		"passives": passives_arr,
+		"passive_equip": passive_equip.duplicate(),
+		"base_stats": base_stats.duplicate(true),
 	}
 
 static func from_dict(d: Dictionary) -> CombatUnit:
@@ -64,4 +75,12 @@ static func from_dict(d: Dictionary) -> CombatUnit:
 	var card_data = d.get("card", null)
 	if card_data is Dictionary and not card_data.is_empty():
 		u.card = CardInstance.from_dict(card_data)
+	for pd in d.get("passives", []):
+		if pd is Dictionary:
+			u.passives.append(PassiveInstance.from_dict(pd))
+	for pe in d.get("passive_equip", []):
+		u.passive_equip.append(String(pe))
+	var bs = d.get("base_stats", {})
+	if bs is Dictionary:
+		u.base_stats = bs.duplicate(true)
 	return u

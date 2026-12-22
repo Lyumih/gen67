@@ -26,6 +26,7 @@ static func bonuses_for_character(character: CharacterInstance) -> Dictionary:
 
 
 ## Нанести бонусы персонажа на юнита боя (инициатива/атака/защита).
+## Срез 11: также переносит пассивки персонажа и базовые статы для триггеров.
 static func apply_to_unit(character: CharacterInstance, unit: CombatUnit) -> void:
 	if character == null or unit == null:
 		return
@@ -33,6 +34,9 @@ static func apply_to_unit(character: CharacterInstance, unit: CombatUnit) -> voi
 	unit.bonus_initiative += int(b.get("initiative", 0))
 	unit.bonus_attack += int(b.get("attack", 0))
 	unit.bonus_defense += int(b.get("defense", 0))
+	unit.passives = character.passives.duplicate()
+	unit.passive_equip = character.passive_equip.duplicate()
+	unit.base_stats = base_stats_for_character(character).duplicate()
 
 
 ## Создать бой из сценария с учётом персонажей отряда кампании

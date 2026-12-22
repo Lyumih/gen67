@@ -448,3 +448,46 @@ remove_character`), купить оффер (`Shop.buy` в цель-героя),
 (47+71+46+29+47+66+68+64+69+24). Хаб-сцена запускается headless без ошибок.
 Не сделано: ротация цепочки сценариев/экспедиции, триггерные пассивки (proc) в бою,
 продажа предметов, сохранение из хаба, вкладка «башня/экспедиция» в UI.
+
+---
+
+## ADR-018 (Срез 11): proc-моды, триггерные пассивки, цепочки экспедиций, продажа/сейв
+
+**Канон (сверено с gen-sp).**
+
+- `mods/modPipeline.ts`: `rollProcExtraHits(ctx)` — по каждой op `proc_extra_hit`
+  независимый бросок: `rng() <= baseChance*100` → `{ extraHits: op.hits }`;
+  `ModCombatContext { carrierTags, modSlots, rng: 1..100 }`.
+- `passives/passiveCombatStats.ts`: `applyPassiveAttackBonus` (+attack/magicPower бонусы),
+  `mitigatePassiveDefense` (defense-бонус, мин. 1), `rollPassiveCritDamage`.
+- `expedition/config.ts`: `ExpeditionChainConfig {kind: static|procedural, partySize,
+battleCount, battleScenarioIds?/generatorId?}`; `resolveRangedConfig` =
+  `floor(min + rng*(max-min+1))` clamped; `resolvePartySize/resolveBattleCount`.
+- `config/skillAcquisition.ts`: продажа = 50% цены (`sellPriceForSkill/Passive`).
+
+**Решение.**
+
+- `combat/combat_controller.gd`: в `attack_melee`/`attack_ranged` после базового удара —
+  `ModPipeline.roll_proc_extra_hits` и по каждому extra_hit доп. удар `_apply_attack`
+  (пока цель жива); `_apply_attack` учитывает `_trigger_bonus(attacker,"on_strike")` и
+  `_trigger_bonus(target,"on_damaged")` (триггерные пассивки по RNG 1..100).
+- `campaign/passive_proc.gd` (`PassiveProc`): `equipped_with_trigger`, `roll_triggered`
+  (chance `proc_chance` 0..100), `effect_bonus` (stat_flat/stat_pct через StatsEffective).
+- `combat/combat_unit.gd`: поля `passives`, `passive_equip`, `base_stats` (+сериализация).
+- `campaign/character_battle_stats.gd`: `apply_to_unit` переносит пассивки/базовые статы.
+- `data/expedition_chains.gd` (`ExpeditionChains`): каталог цепочек (3 записи: static
+  `campaign-main`, procedural-3, тест single); `resolve_ranged`, `resolve_party_size`,
+  `resolve_battle_count`, `resolve_scenarios`, `create_expedition`.
+- `campaign/shop.gd`: `sell_price_for_item` (50%), `sell_item` (снимает экипировку,
+  убирает из инвентаря, начисляет золото).
+- `campaign/hub_scene.gd`: колонка «Башня / Экспедиция» (этаж/рекорд, сброс (новый seed),
+  этаж пройден, выбор цепочки → `create_expedition`, шаг боя); кнопка «Продать» в
+  предметах; кнопки «Сохранить»/«Загрузить» (`SaveManager`, файл `gen67_hub_save.json`).
+
+**Следствия.** Тесты — `campaign/tests/run_tests11.tscn` (140 пров.: proc-моды каталога и
+фактическое срабатывание доп. удара в бою по seed, триггерные пассивки (поиск/ролл/бонус),
+каталог цепочек, resolve_ranged (в пределах диапазона), create_expedition (static/procedural),
+resolve_scenarios, продажа предмета (50%, снятие, удаление), save/load из хаба).
+Итого 671 проверка (47+71+46+29+47+66+68+64+69+24+140). Обе сцены (хаб и бой) запускаются
+headless без ошибок. Не сделано: UI-отображение боевого журнала proc-событий, экран
+награды экспедиции, боевая связка экспедиции (следующий сценарий по цепочке), баланс.

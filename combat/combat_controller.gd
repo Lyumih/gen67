@@ -69,7 +69,14 @@ func attack_melee(attacker_id: String, target_id: String) -> int:
 		return 0
 	var base_damage := CombatTypes.HERO_BASIC_MELEE_DAMAGE
 	var damage := ModPipeline.apply_damage_mods(float(base_damage), _unit_mod_slots(attacker))
-	return _apply_attack(attacker, target, damage)
+	var total := _apply_attack(attacker, target, damage)
+	# Срез 11: proc-моды (extra hits) — отдельные удары с тем же уроном.
+	for res in ModPipeline.roll_proc_extra_hits(_unit_mod_slots(attacker), rng):
+		for _i in range(int(res.get("extra_hits", 0))):
+			if not target.is_alive():
+				break
+			total += _apply_attack(attacker, target, damage)
+	return total
 
 
 ## Атака в дальнем бою (манхэттен в [1, maxRange] + LoS).
@@ -86,12 +93,18 @@ func attack_ranged(attacker_id: String, target_id: String, max_range: int = Comb
 		return 0
 	var base_damage := CombatTypes.HERO_BASIC_RANGED_DAMAGE
 	var damage := ModPipeline.apply_damage_mods(float(base_damage), _unit_mod_slots(attacker))
-	return _apply_attack(attacker, target, damage)
+	var total := _apply_attack(attacker, target, damage)
+	for res in ModPipeline.roll_proc_extra_hits(_unit_mod_slots(attacker), rng):
+		for _i in range(int(res.get("extra_hits", 0))):
+			if not target.is_alive():
+				break
+			total += _apply_attack(attacker, target, damage)
+	return total
 
 
 func _apply_attack(attacker: CombatUnit, target: CombatUnit, damage: int) -> int:
 	# Срез 8: бонусы экипировки/пассивок — атака и защита (мин. 1 урон).
-	var dmg := maxi(1, damage + attacker.bonus_attack - target.bonus_defense)
+	var dmg := maxi(1, damage + attacker.bonus_attack + _trigger_bonus(attacker, "on_strike") - target.bonus_defense - _trigger_bonus(target, "on_damaged"))
 	var was_alive := target.is_alive()
 	CombatRules.with_damage(target, dmg)
 	Events.unit_attacked.emit(attacker.id, target.id, dmg)
@@ -102,6 +115,18 @@ func _apply_attack(attacker: CombatUnit, target: CombatUnit, damage: int) -> int
 	if state.phase != CombatTypes.BattlePhase.ONGOING:
 		Events.battle_finished.emit(state.phase)
 	return dmg
+
+
+## Срез 11: разовый бонус к удару от триггерных пассивок (on_strike / on_damaged).
+## Бросает RNG 1..100 по каждой экипированной пассивке с этим триггером.
+func _trigger_bonus(unit: CombatUnit, trigger: String) -> int:
+	if unit == null or unit.passives.is_empty() or unit.passive_equip.is_empty():
+		return 0
+	var bonus := 0
+	for p in PassiveProc.roll_triggered(unit.passives, unit.passive_equip, trigger, rng):
+		var eff := PassiveProc.effect_bonus(p, unit.base_stats)
+		bonus += int(eff.get("attack", 0))
+	return bonus
 
 
 ## Прогресс за убийство врага (см. docs/06_progression.md):

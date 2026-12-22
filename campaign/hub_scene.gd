@@ -16,6 +16,7 @@ var _tavern_box: VBoxContainer
 var _shop_box: VBoxContainer
 var _item_box: VBoxContainer
 var _passive_box: VBoxContainer
+var _mode_box: VBoxContainer
 var _log_label: Label
 
 
@@ -55,6 +56,14 @@ func _build_ui() -> void:
 	reset_btn.text = "Новая кампания"
 	reset_btn.pressed.connect(_on_new_campaign_pressed)
 	header.add_child(reset_btn)
+	var save_btn := Button.new()
+	save_btn.text = "Сохранить"
+	save_btn.pressed.connect(_on_save_pressed)
+	header.add_child(save_btn)
+	var load_btn := Button.new()
+	load_btn.text = "Загрузить"
+	load_btn.pressed.connect(_on_load_pressed)
+	header.add_child(load_btn)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -67,6 +76,7 @@ func _build_ui() -> void:
 	_shop_box = _make_column(cols, "Магазин")
 	_item_box = _make_column(cols, "Предметы")
 	_passive_box = _make_column(cols, "Пассивки")
+	_mode_box = _make_column(cols, "Башня / Экспедиция")
 
 	_log_label = Label.new()
 	_log_label.modulate = Color(0.8, 0.8, 0.6)
@@ -92,6 +102,7 @@ func _refresh_all() -> void:
 	_refresh_shop()
 	_refresh_items()
 	_refresh_passives()
+	_refresh_modes()
 
 
 func _refresh_header() -> void:
@@ -221,6 +232,14 @@ func _refresh_items() -> void:
 			_refresh_all()
 		)
 		row.add_child(btn)
+		var sell_btn := Button.new()
+		sell_btn.text = "Продать (%dз)" % Shop.sell_price_for_item(item)
+		sell_btn.pressed.connect(func() -> void:
+			var got := Shop.sell_item(campaign, target, captured)
+			_log("Продано: +%dз" % got if got > 0 else "Не удалось продать.")
+			_refresh_all()
+		)
+		row.add_child(sell_btn)
 
 
 func _refresh_passives() -> void:
@@ -250,6 +269,77 @@ func _refresh_passives() -> void:
 			_refresh_all()
 		)
 		row.add_child(btn)
+
+
+func _refresh_modes() -> void:
+	_clear(_mode_box)
+	var box := _mode_box
+	# --- Башня ---
+	if campaign.tower == null:
+		campaign.tower = Tower.new()
+		campaign.tower.run_seed = seed_value
+	box.add_child(_label("Башня: этаж %d / рекорд %d" % [campaign.tower.current_floor, campaign.tower.best_floor]))
+	var tower_row := HBoxContainer.new()
+	box.add_child(tower_row)
+	var tower_btn := Button.new()
+	tower_btn.text = "Войти в башню (этаж %d)" % campaign.tower.current_floor
+	tower_btn.pressed.connect(func() -> void:
+		_log("Башня: бой на этаже %d (seed %d)." % [campaign.tower.current_floor, campaign.tower.run_seed])
+	)
+	tower_row.add_child(tower_btn)
+	var tower_reset := Button.new()
+	tower_reset.text = "Сброс башни (новый seed)"
+	tower_reset.pressed.connect(func() -> void:
+		campaign.tower.reset(campaign.tower.run_seed + 1)
+		_log("Башня сброшена: этаж 1, seed %d." % campaign.tower.run_seed)
+		_refresh_all()
+	)
+	tower_row.add_child(tower_reset)
+	var tower_clear := Button.new()
+	tower_clear.text = "Этаж пройден"
+	tower_clear.pressed.connect(func() -> void:
+		campaign.tower.mark_floor_cleared()
+		_log("Этаж пройден: теперь %d." % campaign.tower.current_floor)
+		_refresh_all()
+	)
+	box.add_child(tower_clear)
+
+	# --- Экспедиция ---
+	box.add_child(_label("Экспедиции:"))
+	for chain in ExpeditionChains.all_chains():
+		var row := HBoxContainer.new()
+		box.add_child(row)
+		var lbl := Label.new()
+		lbl.text = String(chain.get("label", chain.get("id", "?")))
+		row.add_child(lbl)
+		var btn := Button.new()
+		btn.text = "Начать"
+		var captured := chain
+		btn.pressed.connect(func() -> void:
+			campaign.expedition = ExpeditionChains.create_expedition(captured, seed_value + campaign.gold)
+			_log("Экспедиция «%s»: боёв %d, отряд %d." % [
+				String(captured.get("label", "?")),
+				campaign.expedition.battle_count, campaign.expedition.party_size
+			])
+			_refresh_all()
+		)
+		row.add_child(btn)
+	var exp_info := Label.new()
+	if campaign.expedition == null:
+		exp_info.text = "Активной экспедиции нет."
+	else:
+		var e := campaign.expedition
+		exp_info.text = "Активна: %s | бой %d/%d" % [e.scenario_chain_id, e.battle_index + 1, e.battle_count]
+	box.add_child(exp_info)
+	if campaign.expedition != null and not campaign.expedition.is_finished():
+		var exp_btn := Button.new()
+		exp_btn.text = "Бой экспедиции пройден"
+		exp_btn.pressed.connect(func() -> void:
+			var done := campaign.expedition.advance()
+			_log("Экспедиция: %s" % ("завершена!" if done else "следующий бой."))
+			_refresh_all()
+		)
+		box.add_child(exp_btn)
 
 
 func _target_character() -> CharacterInstance:
@@ -306,4 +396,29 @@ func _on_new_campaign_pressed() -> void:
 	campaign.squad = Squad.new()
 	rng = Rng.new(seed_value)
 	_log("Новая кампания.")
+	_refresh_all()
+
+
+func _on_save_pressed() -> void:
+	var mgr := SaveManager.new()
+	mgr.file_name = "gen67_hub_save.json"
+	add_child(mgr)
+	var ok := mgr.save_campaign(campaign)
+	_log("Сохранено: %s" % str(ok))
+	mgr.queue_free()
+
+
+func _on_load_pressed() -> void:
+	var mgr := SaveManager.new()
+	mgr.file_name = "gen67_hub_save.json"
+	add_child(mgr)
+	var res := mgr.load_campaign()
+	mgr.queue_free()
+	if bool(res.get("ok", false)):
+		campaign = res.get("campaign")
+		if campaign.squad == null:
+			campaign.squad = Squad.new()
+		_log("Загружено: золото %d, героев %d." % [campaign.gold, campaign.characters.size()])
+	else:
+		_log("Загрузка не удалась: %s" % String(res.get("error", "")))
 	_refresh_all()

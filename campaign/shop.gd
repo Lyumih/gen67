@@ -132,3 +132,29 @@ static func _passive_pool() -> Array[String]:
 	for p in PassivesCatalog.offer_pool():
 		out.append(String(p.get("id", "")))
 	return out
+
+
+## Цена продажи предмета (50% от shop_price, канон sellPrice = floor(price*0.5)).
+static func sell_price_for_item(item: ItemInstance) -> int:
+	if item == null:
+		return 0
+	var t := item.template()
+	var price := int(t.get("shop_price", 0))
+	return int(floor(float(price) * 0.5))
+
+
+## Продать предмет из инвентаря персонажа: снять с экипировки, убрать из items,
+## начислить 50% цены. Возвращает полученное золото (0 при ошибке).
+static func sell_item(campaign: CampaignState, character: CharacterInstance, item: ItemInstance) -> int:
+	if campaign == null or character == null or item == null:
+		return 0
+	if not character.items.has(item):
+		return 0
+	# Снять, если надет.
+	for slot in character.equipment.keys():
+		if String(character.equipment[slot]) == item.id:
+			character.equipment[slot] = ""
+	var gold := sell_price_for_item(item)
+	character.items.erase(item)
+	campaign.gold += gold
+	return gold
