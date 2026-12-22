@@ -1,0 +1,114 @@
+class_name UnitsCatalog
+extends RefCounted
+## Каталог юнитов (массив записей-Dictionary). См. ADR-006.
+## Минимум под Срез 1: 2–3 героя, 2–3 врага, 1 босс — «массив, а не одиночка».
+## Шаблоны — чистые данные; экземпляры юнитов создаются из них (CombatUnit).
+
+## Герои (классы). Поля: id, label, hp, initiative, side.
+const HEROES: Array[Dictionary] = [
+	{
+		"id": "hero_warrior",
+		"label": "Воин",
+		"max_hp": 20,
+		"initiative": 10,
+		"base_melee_damage": CombatTypes.HERO_BASIC_MELEE_DAMAGE,
+		"base_ranged_damage": CombatTypes.HERO_BASIC_RANGED_DAMAGE,
+		"ranged_max_range": CombatTypes.HERO_BASIC_RANGED_MAX_RANGE,
+	},
+	{
+		"id": "hero_mage",
+		"label": "Маг",
+		"max_hp": 12,
+		"initiative": 12,
+		"base_melee_damage": CombatTypes.HERO_BASIC_MELEE_DAMAGE,
+		"base_ranged_damage": CombatTypes.HERO_BASIC_RANGED_DAMAGE,
+		"ranged_max_range": CombatTypes.HERO_BASIC_RANGED_MAX_RANGE,
+	},
+	{
+		"id": "hero_ranger",
+		"label": "Лучник",
+		"max_hp": 14,
+		"initiative": 13,
+		"base_melee_damage": CombatTypes.HERO_BASIC_MELEE_DAMAGE,
+		"base_ranged_damage": CombatTypes.HERO_BASIC_RANGED_DAMAGE,
+		"ranged_max_range": CombatTypes.HERO_BASIC_RANGED_MAX_RANGE,
+	},
+]
+
+## Враги (архетипы). Поля: id, label, race_id, hp, initiative, damage.
+const ENEMIES: Array[Dictionary] = [
+	{
+		"id": "enemy_goblin",
+		"label": "Гоблин",
+		"race_id": "beast",
+		"max_hp": 8,
+		"initiative": 11,
+		"damage": 3,
+	},
+	{
+		"id": "enemy_skeleton",
+		"label": "Скелет",
+		"race_id": "undead",
+		"max_hp": 10,
+		"initiative": 9,
+		"damage": 4,
+	},
+	{
+		"id": "enemy_wolf",
+		"label": "Волк",
+		"race_id": "beast",
+		"max_hp": 7,
+		"initiative": 12,
+		"damage": 3,
+	},
+]
+
+## Босс.
+const BOSSES: Array[Dictionary] = [
+	{
+		"id": "boss_ogre",
+		"label": "Огр",
+		"race_id": "orc",
+		"max_hp": 30,
+		"initiative": 7,
+		"damage": 6,
+	},
+]
+
+
+static func all_heroes() -> Array[Dictionary]:
+	return HEROES
+
+
+static func get_hero(id: String) -> Dictionary:
+	for h in HEROES:
+		if h.get("id", "") == id:
+			return h
+	return {}
+
+
+static func get_enemy(id: String) -> Dictionary:
+	for e in ENEMIES:
+		if e.get("id", "") == id:
+			return e
+	for b in BOSSES:
+		if b.get("id", "") == id:
+			return b
+	return {}
+
+
+## Создаёт CombatUnit-экземпляр героя из шаблона (поля hp/level задаёт сценарий).
+static func make_unit(template: Dictionary, side: int, x: int, y: int, unit_level: int = 1) -> CombatUnit:
+	var u := CombatUnit.new()
+	u.id = String(template.get("id", "")) + "_%d_%d" % [x, y]
+	u.side = side
+	u.x = x
+	u.y = y
+	u.unit_level = unit_level
+	u.max_hp = int(template.get("max_hp", 1))
+	u.hp = u.max_hp
+	u.initiative_base = int(template.get("initiative", CombatTypes.DEFAULT_INITIATIVE))
+	u.display_name = String(template.get("label", ""))
+	u.archetype_id = String(template.get("id", ""))
+	u.race_id = String(template.get("race_id", ""))
+	return u

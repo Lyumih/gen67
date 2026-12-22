@@ -1,0 +1,51 @@
+class_name CombatUnit
+extends RefCounted
+## Юнит на поле боя (данные-экземпляр). См. ADR-007 (RefCounted с to_dict/from_dict).
+## Соответствует Unit из gen-sp/types.ts (подмножество под Срез 1).
+
+var id: String = ""
+var side: int = CombatTypes.Side.PLAYER  # CombatTypes.Side
+var x: int = 0
+var y: int = 0
+var hp: int = 1
+var max_hp: int = 1
+var unit_level: int = 1
+var initiative_base: int = CombatTypes.DEFAULT_INITIATIVE
+var display_name: String = ""
+## Идентификатор архетипа (для врагов) — ссылка на реестр контента.
+var archetype_id: String = ""
+## Идентификатор расы (для врагов) — см. enemyRaces (позже).
+var race_id: String = ""
+
+func is_alive() -> bool:
+	return hp > 0
+
+func to_dict() -> Dictionary:
+	return {
+		"id": id,
+		"side": CombatTypes.side_to_string(side),
+		"x": x,
+		"y": y,
+		"hp": hp,
+		"max_hp": max_hp,
+		"unit_level": unit_level,
+		"initiative_base": initiative_base,
+		"display_name": display_name,
+		"archetype_id": archetype_id,
+		"race_id": race_id,
+	}
+
+static func from_dict(d: Dictionary) -> CombatUnit:
+	var u := CombatUnit.new()
+	u.id = String(d.get("id", ""))
+	u.side = CombatTypes.side_from_string(String(d.get("side", "player")))
+	u.x = int(d.get("x", 0))
+	u.y = int(d.get("y", 0))
+	u.hp = int(d.get("hp", 1))
+	u.max_hp = int(d.get("max_hp", 1))
+	u.unit_level = int(d.get("unit_level", 1))
+	u.initiative_base = int(d.get("initiative_base", CombatTypes.DEFAULT_INITIATIVE))
+	u.display_name = String(d.get("display_name", ""))
+	u.archetype_id = String(d.get("archetype_id", ""))
+	u.race_id = String(d.get("race_id", ""))
+	return u
