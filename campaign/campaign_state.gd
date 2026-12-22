@@ -21,6 +21,8 @@ var tavern_candidates: Array[Dictionary] = []
 var tower: Tower = null
 ## Экспедиция (цепочка сценариев). Может быть null. См. Expedition.
 var expedition: Expedition = null
+## Офферы магазина (Dictionary {kind, template_id}). См. Shop.
+var shop_offers: Array[Dictionary] = []
 
 
 func to_dict() -> Dictionary:
@@ -37,6 +39,7 @@ func to_dict() -> Dictionary:
 		"tavern_candidates": tavern_candidates.duplicate(true),
 		"tower": (tower.to_dict() if tower != null else null),
 		"expedition": (expedition.to_dict() if expedition != null else null),
+		"shop_offers": shop_offers.duplicate(true),
 	}
 
 
@@ -63,4 +66,8 @@ static func from_dict(d: Dictionary) -> CampaignState:
 	var exp_data = d.get("expedition", null)
 	if exp_data is Dictionary:
 		s.expedition = Expedition.from_dict(exp_data)
+	s.shop_offers = []
+	for so in d.get("shop_offers", []):
+		if so is Dictionary:
+			s.shop_offers.append(so.duplicate(true))
 	return s

@@ -37,3 +37,25 @@ static func get_mod(id: String) -> Dictionary:
 
 static func mod_offer_pool() -> Array[Dictionary]:
 	return ModsCatalog.offer_pool()
+
+
+## Шаблоны карт (скиллов). В проекте пока нет каталога карт-шаблонов —
+## возвращаем пул из ModsCatalog/карт, если он появится (см. Срез «карты»).
+static func all_card_templates() -> Array[Dictionary]:
+	return []
+
+
+static func all_items() -> Array[Dictionary]:
+	return ItemsCatalog.all_items()
+
+
+static func get_item(id: String) -> Dictionary:
+	return ItemsCatalog.get_item(id)
+
+
+static func get_passive(id: String) -> Dictionary:
+	return PassivesCatalog.get_passive(id)
+
+
+static func all_passives() -> Array[Dictionary]:
+	return PassivesCatalog.all_passives()

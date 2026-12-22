@@ -385,3 +385,36 @@ round-trip сохранения). Итого 374 проверки (47+71+46+29+4
 башня (этаж/рекорд/сброс/ретруй), экспедиция (advance/finished), round-trip сохранения).
 Итого 438 проверок (47+71+46+29+47+66+68+64). Не сделано: магазин, UI хаба,
 ротация цепочки сценариев, эффекты пассивок-триггеров в бою (proc).
+
+---
+
+## ADR-016 (Срез 9): магазин между боями
+
+**Канон (сверено с gen-sp).**
+
+- `shop/generateShopOffers.ts`: `SHOP_ITEM_SLOT_COUNT = 5`, `pickUniqueItemTemplateIds`
+  (уникальные предметы без повторов), `ShopOffer = {kind: 'item'|'skill'|'passive', templateId}`.
+- `config/skillAcquisition.ts`: PROD-ветка — `shopSkillOfferChance = 0.03`,
+  `shopPassiveOfferChance = 0.03`, `shopSkillPrice = 1000`, `shopPassivePrice = 1000`,
+  `shopRefreshCost = 100`; `rollShopSkillOffer`/`rollShopPassiveOffer` (rng < chance).
+
+**Решение.**
+
+- `campaign/shop.gd` (`Shop`): константы (канон), `pick_unique_items`, `generate_offers`
+  (5 уникальных предметов + опц. skill/passive по шансам), `offer_price` (item — `shop_price`,
+  skill/passive — 1000), `refresh` (списывает 100 золота), `buy` (item → `ItemInstance` в
+  `character.items`; passive → `PassiveInstance` в `character.passives`; снятие оффера из
+  `campaign.shop_offers`), `_skill_pool`/`_passive_pool`.
+- `campaign/campaign_state.gd`: поле `shop_offers` (+ round-trip).
+- `data/content_db.gd`: `all_card_templates` (пока пусто — карт-шаблонов нет), `all_items`,
+  `get_item`, `get_passive`, `all_passives`.
+
+**Замечания.** Пул карт-скиллов пуст (в проекте нет каталога карт-шаблонов), поэтому
+skill-оффер не появляется до среза «карты». Покупка предмета требует `character` (инвентарь
+персонажа), покупка пассивки — тоже.
+
+**Следствия.** Тесты — `campaign/tests/run_tests9.tscn` (69 пров.: константы, генерация
+офферов (5 уникальных предметов, валидные kind, наличие в каталоге), детерминизм по seed,
+цены, покупка предмета/пассивки, нехватка золота, refresh, round-trip сохранения).
+Итого 507 проверок (47+71+46+29+47+66+68+64+69). Не сделано: UI хаба/магазина, ротация
+цепочки сценариев, триггерные пассивки (proc) в бою, продажа предметов.
