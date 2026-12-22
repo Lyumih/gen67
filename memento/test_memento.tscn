@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://0bq1iqhlu7i6"]
+
+[ext_resource type="PackedScene" uid="uid://b512ftbe2ssyf" path="res://memento/cards/card_base.tscn" id="1_0egii"]
+[ext_resource type="Script" path="res://memento/test_listener.gd" id="2_0egii"]
+
+[node name="TestMemento" type="Control" unique_id=171241615]
+layout_mode = 3
+anchors_preset = 0
+
+[node name="Card" parent="." unique_id=474952065 instance=ExtResource("1_0egii")]
+anchors_preset = 0
+
+[node name="TestButton" type="Button" parent="." unique_id=1258391885]
+layout_mode = 0
+text = "Insert Gem"
+
+[node name="TestListener" type="Node" parent="." unique_id=1169060327]
+script = ExtResource("2_0egii")
+
+[connection signal="pressed" from="TestButton" to="Card" method="_on_test_button_pressed"]
+

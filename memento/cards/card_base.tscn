@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://b512ftbe2ssyf"]
+
+[ext_resource type="Script" path="res://memento/cards/card_base.gd" id="script_1"]
+
+[node name="CardBase" type="Control"]
+script = ExtResource("script_1")
+
+[node name="Socket1" type="Panel" parent="."]
+
+[node name="Socket2" type="Panel" parent="."]
+
+[node name="Socket3" type="Panel" parent="."]
+
+
